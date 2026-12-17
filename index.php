@@ -8,9 +8,13 @@ $servicos = require __DIR__ . '/config/services.php';
 $logado = siteLoggedIn();
 $agendar = $logado ? 'agendamento.php' : 'login.php';
 
+$cfg = msConfig();
+[$foto1, $alt1] = msFoto('hero_1');
+[$foto2, $alt2] = msFoto('hero_2');
+[$foto3, $alt3] = msFoto('hero_3');
 siteHead(
-    'MS Barbearia · Corte e barba em Ferros, MG',
-    'MS Barbearia em Ferros, MG. Veja os horários livres de hoje, os serviços e os preços, e agende online.'
+    'MS Barbearia · Corte e barba em ' . msCidadeUf(),
+    'MS Barbearia em ' . msCidadeUf() . '. Veja os horários livres de hoje, os serviços e os preços, e agende online.'
 );
 siteHeader();
 ?>
@@ -19,7 +23,7 @@ siteHeader();
     <div class="wrap hero__grid">
       <div>
         <h1>Corte, barba e cor do seu jeito.</h1>
-        <p class="hero__lead">Hora marcada, de terça a sábado, das 9h às 19h, na R. Prof. Otaviano de Brito, 27, em Ferros.</p>
+        <p class="hero__lead">Hora marcada, de terça a sábado, das 9h às 19h, na <?= msEscape($cfg['endereco']) ?>, em <?= msEscape($cfg['cidade']) ?>.</p>
 
         <div class="today" data-today data-target="<?= siteE($agendar) ?>" aria-live="polite">
           <div class="today__title"><h2 data-today-title>Consultando os horários…</h2><span data-today-when></span></div>
@@ -34,9 +38,9 @@ siteHeader();
       </div>
 
       <div class="mosaic">
-        <img src="img/Corte.jpg" alt="Barbeiro atendendo um cliente na MS Barbearia" width="800" height="1000">
-        <img src="img/Pigmentacao.jpg" alt="Degradê com pigmentação feito na MS" loading="lazy">
-        <img src="img/Nevou.jpg" alt="Cabelo platinado com desenho, feito na MS" loading="lazy">
+        <img src="<?= msEscape($foto1) ?>" alt="<?= msEscape($alt1) ?>" width="800" height="1000">
+        <img src="<?= msEscape($foto2) ?>" alt="<?= msEscape($alt2) ?>" loading="lazy">
+        <img src="<?= msEscape($foto3) ?>" alt="<?= msEscape($alt3) ?>" loading="lazy">
       </div>
     </div>
   </section>
@@ -99,13 +103,15 @@ siteHeader();
         </a>
         <div>
           <h3><i class="fa-solid fa-location-dot" aria-hidden="true"></i> Endereço</h3>
-          <p>R. Prof. Otaviano de Brito, 27<br>Ferros, Minas Gerais</p>
+          <p><?= msEscape($cfg['endereco']) ?><?= $cfg['bairro'] !== '' ? ' · ' . msEscape($cfg['bairro']) : '' ?><br><?= msEscape($cfg['cidade']) ?>, <?= msEscape(MS_UFS[$cfg['uf']] ?? $cfg['uf']) ?><?= $cfg['cep'] !== '' ? '<br>CEP ' . msEscape($cfg['cep']) : '' ?></p>
+          <a class="link" href="<?= msEscape(msMapaLink()) ?>" target="_blank" rel="noopener">Abrir no mapa</a>
         </div>
         <div>
           <h3><i class="fa-regular fa-clock" aria-hidden="true"></i> Horário</h3>
           <p>Terça a sábado<br>9h às 19h</p>
         </div>
       </div>
+      <iframe class="map" title="Mapa: <?= msEscape(msEnderecoLinha()) ?>" src="<?= msEscape(msMapaEmbed()) ?>" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
     </div>
   </section>
 </main>

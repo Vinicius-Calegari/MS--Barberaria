@@ -8,7 +8,7 @@ declare(strict_types=1);
  * one needs to run SQL by hand. Nothing here drops or rewrites existing data.
  */
 
-const MS_SCHEMA_VERSION = 4;
+const MS_SCHEMA_VERSION = 5;
 
 function msSchemaColumnExists(PDO $pdo, string $table, string $column): bool
 {
@@ -54,6 +54,7 @@ function msEnsureSchema(PDO $pdo): void
 
     try {
         msUpgradeSchemaTo4($pdo);
+        msUpgradeSchemaTo5($pdo);
         $pdo->exec('CREATE TABLE IF NOT EXISTS ms_schema_versao (versao INT NOT NULL PRIMARY KEY) ENGINE=InnoDB');
         $pdo->exec('INSERT IGNORE INTO ms_schema_versao (versao) VALUES (' . MS_SCHEMA_VERSION . ')');
     } catch (Throwable $e) {
@@ -123,4 +124,23 @@ function msUpgradeSchemaTo4(PDO $pdo): void
     msSchemaAddColumn($pdo, 'agendamentos', 'bc_pago', 'INT UNSIGNED NOT NULL DEFAULT 0');
     msSchemaAddColumn($pdo, 'ms_pedidos', 'cupom_id', 'INT UNSIGNED NULL');
     msSchemaAddColumn($pdo, 'ms_pedidos', 'desconto', 'DECIMAL(10,2) NOT NULL DEFAULT 0');
+}
+
+function msUpgradeSchemaTo5(PDO $pdo): void
+{
+    // Site settings edited in the admin (address and so on).
+    $pdo->exec("CREATE TABLE IF NOT EXISTS ms_config (
+        chave VARCHAR(40) NOT NULL PRIMARY KEY,
+        valor VARCHAR(255) NOT NULL DEFAULT '',
+        atualizado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
+    // Photos replaced in the admin. A missing row means "use the original file".
+    $pdo->exec("CREATE TABLE IF NOT EXISTS ms_imagens (
+        chave VARCHAR(80) NOT NULL PRIMARY KEY,
+        imagem MEDIUMBLOB NOT NULL,
+        tipo VARCHAR(32) NOT NULL,
+        alt VARCHAR(160) NOT NULL DEFAULT '',
+        atualizado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
 }

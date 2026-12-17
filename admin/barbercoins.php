@@ -26,7 +26,7 @@ $origemLabel = ['atendimento' => 'Serviço feito', 'agendamento' => 'Pagou servi
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>BarberCoins | MS Studio</title><link rel="icon" href="../img/Logo.ico">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-<link rel="stylesheet" href="../css/rework.css"><link rel="stylesheet" href="../css/premium.css"><link rel="stylesheet" href="../css/admin-extra.css?v=2"></head>
+<link rel="stylesheet" href="../css/rework.css"><link rel="stylesheet" href="../css/premium.css"><link rel="stylesheet" href="../css/admin-extra.css?v=3"></head>
 <body class="admin-premium"><div class="admin-layout"><?php adminSidebar('coins'); ?>
 <main class="admin-content">
 <header class="admin-head"><div><span class="eyebrow">MS Studio / Fidelidade</span><h1>BarberCoins</h1><p class="muted">O cliente ganha moedas quando você marca "Veio" na agenda. Aqui você decide quanto cada serviço rende e quanto custa cada serviço e produto em moedas.</p></div><a class="btn-ms ghost" href="../barbercoins.php" target="_blank" rel="noopener">Ver página do cliente <i class="fa-solid fa-arrow-up-right-from-square"></i></a></header>

@@ -11,6 +11,7 @@ function adminSidebar(string $active): void {
   ['vendas.php','Pedidos e vendas','fa-bag-shopping','vendas'],
   ['cupons.php','Cupons','fa-ticket','cupons'],
   ['barbercoins.php','BarberCoins','fa-coins','coins'],
+  ['site.php','Fotos e endereço','fa-image','site'],
   ['financeiro.php','Financeiro','fa-chart-line','financeiro'],
   ['index.php#clientes','Clientes','fa-users','clientes'],
  ];

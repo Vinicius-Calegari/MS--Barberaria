@@ -56,6 +56,7 @@ $defaults = [
 
 try {
     require_once __DIR__ . '/database.php';
+    require_once __DIR__ . '/site-config.php';
     $pdo = getDBConnection();
     $rows = $pdo->query('SELECT nome, preco, duracao, ativo, bc_ganho, bc_custo FROM servicos WHERE ativo = 1 ORDER BY nome')->fetchAll();
 
@@ -71,6 +72,11 @@ try {
         $item['duracao'] = (int)$row['duracao'];
         $item['bc_ganho'] = (int)($row['bc_ganho'] ?? 0);
         $item['bc_custo'] = isset($row['bc_custo']) ? (int)$row['bc_custo'] : null;
+        // A photo replaced in the admin wins over the original file.
+        $item['imagem_original'] = $item['imagem'];
+        if (function_exists('msFotoUrl')) {
+            $item['imagem'] = msFotoUrl('servico:' . $nome, $item['imagem']);
+        }
         $ativos[$nome] = $item;
     }
     return $ativos;

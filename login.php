@@ -9,7 +9,8 @@ siteHead('Entrar | MS Barbearia', '', false);
 siteHeader('entrar');
 ?>
 <main class="auth">
-  <div class="auth__photo"><img src="img/Corte.jpg" alt="Atendimento na MS Barbearia"></div>
+  <?php [$foto, $alt] = msFoto('login'); ?>
+  <div class="auth__photo"><img src="<?= siteE($foto) ?>" alt="<?= siteE($alt) ?>"></div>
   <div class="auth__form">
     <div class="auth__card">
       <h1>Entrar</h1>

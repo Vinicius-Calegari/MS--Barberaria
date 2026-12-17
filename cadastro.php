@@ -9,7 +9,8 @@ siteHead('Criar conta | MS Barbearia', '', false);
 siteHeader('entrar');
 ?>
 <main class="auth">
-  <div class="auth__photo"><img src="img/degrade.png" alt="Degradê feito na MS Barbearia"></div>
+  <?php [$foto, $alt] = msFoto('cadastro'); ?>
+  <div class="auth__photo"><img src="<?= siteE($foto) ?>" alt="<?= siteE($alt) ?>"></div>
   <div class="auth__form">
     <div class="auth__card">
       <h1>Criar conta</h1>
