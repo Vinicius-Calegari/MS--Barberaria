@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/site-config.php';
+
 /* Shared head, header and footer of the public pages (site.css / site.js). */
 
 function siteE(string $value): string
@@ -38,7 +40,7 @@ function siteHead(string $title, string $description = '', bool $index = true): 
   d.dataset.theme = t;
 })(document.documentElement);
 </script>
-<link rel="stylesheet" href="css/site.css?v=4">
+<link rel="stylesheet" href="css/site.css?v=5">
 </head>
 <body>
 <?php
@@ -75,7 +77,7 @@ function siteFooter(): void
     ?>
 <footer class="foot">
   <div class="wrap foot__inner">
-    <span>MS Barbearia · R. Prof. Otaviano de Brito, 27 · Ferros, MG</span>
+    <span>MS Barbearia · <?= siteE(msEnderecoLinha()) ?></span>
     <span><a href="produtos.php">Loja</a> · <a href="admin/login.php">Área da barbearia</a></span>
   </div>
 </footer>

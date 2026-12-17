@@ -88,6 +88,16 @@ Essa separação evita relatórios financeiros incorretos.
 
 O banco é atualizado sozinho na primeira conexão após o deploy (`config/schema.php`): só cria tabelas e colunas que faltam, sem apagar dados.
 
+
+## Fotos e endereço
+
+No painel, **Fotos e endereço** (`admin/site.php`) troca:
+
+- as 3 fotos do topo da página inicial, as fotos das telas de entrar e criar conta, e a foto de cada serviço;
+- o endereço (rua e número, bairro, cidade, estado, CEP), que aparece no topo da página inicial, em "Como chegar", no rodapé, no mapa e nos títulos do site.
+
+As fotos ficam no banco (`ms_imagens`) e são servidas por `imagem.php`. O navegador reduz a foto (lado maior de 1800 px) antes de enviar. "Voltar à original" apaga a foto trocada e o site volta a usar o arquivo de `img/`.
+
 ## Comparecimento
 
 O status operacional da reserva e o comparecimento são campos diferentes:

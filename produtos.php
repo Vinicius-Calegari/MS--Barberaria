@@ -17,7 +17,7 @@ $sql.=" ORDER BY destaque DESC, criado_em DESC LIMIT 100";
 $stmt=$pdo->prepare($sql);$stmt->execute($args);$produtos=$stmt->fetchAll();
 ?>
 <?php
-siteHead('Loja | MS Barbearia', 'Loja da MS Barbearia em Ferros, MG: bonés, camisetas e moletons. Pedido pelo WhatsApp, sem pagamento online.');
+siteHead('Loja | MS Barbearia', 'Loja da MS Barbearia em ' . msCidadeUf() . ': bonés, camisetas e moletons. Pedido pelo WhatsApp, sem pagamento online.');
 siteHeader('loja');
 $filtrando = $termo !== '' || $categoria !== '';
 ?>

@@ -6,6 +6,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends libonig-dev && 
     && sed -ri 's/<VirtualHost \*:80>/<VirtualHost *:10000>/' /etc/apache2/sites-available/000-default.conf \
     && echo 'ServerName localhost' >> /etc/apache2/apache2.conf
 
+# Photos from the admin are shrunk in the browser, but allow up to 4 MB just in case.
+RUN printf 'upload_max_filesize=4M\npost_max_size=8M\n' > /usr/local/etc/php/conf.d/uploads.ini
+
 RUN printf '%s\n' \
     '<DirectoryMatch "^/var/www/html/(config|database|\.git|\.github)(/|$)">' \
     '  Require all denied' \
