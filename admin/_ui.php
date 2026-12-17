@@ -9,6 +9,8 @@ function adminSidebar(string $active): void {
   ['servicos.php','Serviços e preços','fa-scissors','servicos'],
   ['produtos.php','Produtos e estoque','fa-shirt','produtos'],
   ['vendas.php','Pedidos e vendas','fa-bag-shopping','vendas'],
+  ['cupons.php','Cupons','fa-ticket','cupons'],
+  ['barbercoins.php','BarberCoins','fa-coins','coins'],
   ['financeiro.php','Financeiro','fa-chart-line','financeiro'],
   ['index.php#clientes','Clientes','fa-users','clientes'],
  ];

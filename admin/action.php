@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/_auth.php';
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../config/loyalty.php';
 
 requireAdmin();
 
@@ -48,6 +49,7 @@ try {
             }
         }
 
+        $pdo->beginTransaction();
         if ($acao === 'compareceu') {
             $stmt = $pdo->prepare("UPDATE agendamentos SET status='confirmado', comparecimento='compareceu', compareceu_em=NOW() WHERE id=?");
             $mensagem = 'Presença registrada com sucesso.';
@@ -59,6 +61,18 @@ try {
             $mensagem = 'Registro de comparecimento removido.';
         }
         $stmt->execute([$id]);
+        // BarberCoins are earned when the client actually came, except on a service paid with coins.
+        msCoinsRemove($pdo, 'atendimento', (int) $id);
+        if ($acao === 'compareceu') {
+            $info = $pdo->prepare('SELECT a.usuario_id, a.servico, a.bc_pago, a.data_agendamento, COALESCE(s.bc_ganho, 0) bc_ganho FROM agendamentos a LEFT JOIN servicos s ON s.nome = a.servico WHERE a.id = ?');
+            $info->execute([$id]);
+            $ag = $info->fetch();
+            if ($ag && (int) $ag['bc_pago'] === 0 && (int) $ag['bc_ganho'] > 0) {
+                msCoinsAdd($pdo, (int) $ag['usuario_id'], (int) $ag['bc_ganho'], 'atendimento', (int) $id, (string) $ag['servico'] . ' em ' . date('d/m', strtotime((string) $ag['data_agendamento'])));
+                $mensagem .= ' O cliente ganhou ' . msCoins((int) $ag['bc_ganho']) . '.';
+            }
+        }
+        $pdo->commit();
         header('Location: index.php?sucesso=' . rawurlencode($mensagem));
         exit;
     }
@@ -74,11 +88,38 @@ try {
         exit;
     }
 
+    $pdo->beginTransaction();
+    $atual = $pdo->prepare('SELECT usuario_id, servico, status, bc_pago, data_agendamento FROM agendamentos WHERE id = ? FOR UPDATE');
+    $atual->execute([$id]);
+    $ag = $atual->fetch();
+    if (!$ag) {
+        $pdo->rollBack();
+        header('Location: index.php?erro=' . rawurlencode('Agendamento não encontrado.'));
+        exit;
+    }
+    $mensagem = 'Agendamento atualizado.';
+    if ($acao === 'cancelar') {
+        // Refund coins paid and drop coins earned for this booking.
+        msCoinsUndoBooking($pdo, (int) $id);
+        if ((int) $ag['bc_pago'] > 0) { $mensagem .= ' ' . msCoins((int) $ag['bc_pago']) . ' devolvidas ao cliente.'; }
+    } elseif ($ag['status'] === 'cancelado' && (int) $ag['bc_pago'] > 0) {
+        // Reopening a booking that was paid with coins charges them again.
+        $uid = (int) $ag['usuario_id'];
+        msCoinsLock($pdo, $uid);
+        if (msCoinsBalance($pdo, $uid) < (int) $ag['bc_pago']) {
+            $pdo->rollBack();
+            header('Location: index.php?erro=' . rawurlencode('O cliente não tem mais BarberCoins suficientes para reabrir esse horário.'));
+            exit;
+        }
+        msCoinsAdd($pdo, $uid, -(int) $ag['bc_pago'], 'agendamento', (int) $id, (string) $ag['servico'] . ' (reaberto)');
+    }
     $stmt = $pdo->prepare("UPDATE agendamentos SET status=?, comparecimento=IF(?='cancelado','aguardando',comparecimento), compareceu_em=IF(?='cancelado',NULL,compareceu_em) WHERE id=?");
     $stmt->execute([$permitidas[$acao], $permitidas[$acao], $permitidas[$acao], $id]);
-    header('Location: index.php?sucesso=' . rawurlencode('Agendamento atualizado.'));
+    $pdo->commit();
+    header('Location: index.php?sucesso=' . rawurlencode($mensagem));
     exit;
 } catch (PDOException $e) {
+    if (isset($pdo) && $pdo->inTransaction()) { $pdo->rollBack(); }
     error_log('Falha administrativa no agendamento: ' . $e->getMessage());
     header('Location: index.php?erro=' . rawurlencode('Não foi possível atualizar o agendamento.'));
     exit;

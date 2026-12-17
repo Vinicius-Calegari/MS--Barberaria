@@ -55,10 +55,11 @@ $stmtMes = $pdo->prepare("SELECT COUNT(*) FROM agendamentos WHERE data_agendamen
 $stmtMes->execute([$inicioMes, $fimMes]);
 $totalMes = (int) $stmtMes->fetchColumn();
 
-$sql = "SELECT a.id, a.servico, a.barbeiro, a.data_agendamento, a.preco_cobrado, a.status, a.comparecimento, a.compareceu_em, a.observacoes,
-               u.nome, u.email, u.telefone
+$sql = "SELECT a.id, a.servico, a.barbeiro, a.data_agendamento, a.preco_cobrado, a.desconto, a.bc_pago, a.status, a.comparecimento, a.compareceu_em, a.observacoes,
+               u.nome, u.email, u.telefone, c.codigo cupom
         FROM agendamentos a
         JOIN usuarios u ON u.id = a.usuario_id
+        LEFT JOIN ms_cupons c ON c.id = a.cupom_id
         WHERE DATE(a.data_agendamento) = ?";
 $params = [$dataFiltro];
 if ($statusFiltro !== '') {
@@ -165,7 +166,7 @@ function attendanceClass(string $status): string {
                         <tr>
                             <td><strong><?= h($dataItem->format('H:i')) ?></strong><div class="muted"><?= h($dataItem->format('d/m/Y')) ?></div></td>
                             <td><strong><?= h((string)$item['nome']) ?></strong><div class="muted"><?= h((string)$item['telefone']) ?><br><?= h((string)$item['email']) ?></div></td>
-                            <td><?= h((string)$item['servico']) ?><div class="muted">R$ <?= number_format($valorItem,2,',','.') ?></div></td>
+                            <td><?= h((string)$item['servico']) ?><div class="muted"><?php if ((int)($item['bc_pago'] ?? 0) > 0): ?>Pago com <?= (int)$item['bc_pago'] ?> BarberCoins<?php else: ?>R$ <?= number_format($valorItem,2,',','.') ?><?php if ((float)($item['desconto'] ?? 0) > 0): ?><br>Cupom <?= h((string)$item['cupom']) ?> (−R$ <?= number_format((float)$item['desconto'],2,',','.') ?>)<?php endif; ?><?php endif; ?></div></td>
                             <td><span class="status <?= statusClass((string)$item['status']) ?>"><?= h((string)$item['status']) ?></span></td>
                             <td><span class="status <?= attendanceClass((string)($item['comparecimento'] ?? 'aguardando')) ?>"><?= h((string)($item['comparecimento'] ?? 'aguardando')) ?></span></td>
                             <td>

@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/schema.php';
+
 function env(string $key, string $default = ''): string
 {
     $value = getenv($key);
@@ -40,12 +42,14 @@ function getDBConnection(): PDO
             $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = true;
         }
 
-        return new PDO(
+        $pdo = new PDO(
             "mysql:host={$host};port={$port};dbname={$name};charset=utf8mb4",
             $user,
             $password,
             $options
         );
+        msEnsureSchema($pdo);
+        return $pdo;
     } catch (Throwable $e) {
         error_log($e->getMessage());
         http_response_code(500);

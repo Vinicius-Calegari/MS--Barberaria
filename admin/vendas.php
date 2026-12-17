@@ -6,10 +6,10 @@ require_once __DIR__.'/../config/database.php';
 requireAdmin();$pdo=getDBConnection();
 $status=trim((string)($_GET['status']??''));
 if(!in_array($status,['','pendente','concluido','cancelado'],true))$status='';
-$sql='SELECT id,cliente_nome,telefone,observacao,status,total,criado_em,finalizado_em FROM ms_pedidos';
+$sql='SELECT p.id,p.cliente_nome,p.telefone,p.observacao,p.status,p.total,p.desconto,p.criado_em,p.finalizado_em,c.codigo cupom FROM ms_pedidos p LEFT JOIN ms_cupons c ON c.id=p.cupom_id';
 $params=[];
-if($status!==''){$sql.=' WHERE status=?';$params[]=$status;}
-$sql.=' ORDER BY criado_em DESC,id DESC LIMIT 150';$st=$pdo->prepare($sql);$st->execute($params);$orders=$st->fetchAll();
+if($status!==''){$sql.=' WHERE p.status=?';$params[]=$status;}
+$sql.=' ORDER BY p.criado_em DESC,p.id DESC LIMIT 150';$st=$pdo->prepare($sql);$st->execute($params);$orders=$st->fetchAll();
 $items=[];
 if($orders){$ids=array_column($orders,'id');$placeholders=implode(',',array_fill(0,count($ids),'?'));$st=$pdo->prepare("SELECT pedido_id,nome_snapshot,preco_unitario,custo_unitario,quantidade,subtotal FROM ms_pedido_itens WHERE pedido_id IN ($placeholders) ORDER BY id");$st->execute($ids);foreach($st->fetchAll() as $row){$items[(int)$row['pedido_id']][]=$row;}}
 $counts=$pdo->query("SELECT status,COUNT(*) total FROM ms_pedidos GROUP BY status")->fetchAll(PDO::FETCH_KEY_PAIR);
@@ -25,6 +25,7 @@ $counts=$pdo->query("SELECT status,COUNT(*) total FROM ms_pedidos GROUP BY statu
 <div class="order-list"><?php foreach($orders as $order):$id=(int)$order['id'];?>
 <article class="order-card"><div class="order-head"><div><span class="order-id">PEDIDO #<?=$id?></span><h3><?=msEscape($order['cliente_nome'])?></h3><span class="muted"><?=msEscape(date('d/m/Y H:i',strtotime((string)$order['criado_em'])))?> · <?=msEscape($order['telefone'])?></span></div><div class="order-right"><strong><?=msMoney((float)$order['total'])?></strong><span class="status <?= $order['status']==='concluido'?'confirmado':($order['status']==='cancelado'?'cancelado':'pendente')?>"><?=msEscape($order['status'])?></span></div></div>
 <div class="order-products"><?php foreach($items[$id]??[] as $item):?><div class="order-product"><span><?=(int)$item['quantidade']?>× <?=msEscape($item['nome_snapshot'])?></span><strong><?=msMoney((float)$item['subtotal'])?></strong></div><?php endforeach;?></div>
+<?php if((float)$order['desconto']>0):?><div class="order-product"><span><i class="fa-solid fa-ticket"></i> Cupom <?=msEscape((string)$order['cupom'])?></span><strong>− <?=msMoney((float)$order['desconto'])?></strong></div><?php endif;?>
 <?php if($order['observacao']):?><div class="order-note"><i class="fa-regular fa-note-sticky"></i> <?=msEscape($order['observacao'])?></div><?php endif;?>
 <div class="order-actions"><a class="btn-ms ghost" target="_blank" rel="noopener noreferrer" href="https://wa.me/55<?=msEscape(preg_replace('/\D+/','',(string)$order['telefone']))?>?text=<?=rawurlencode('Olá, tudo bem? Aqui é a MS Barbearia sobre o pedido #'.$id.'.')?>"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>
 <?php if($order['status']==='pendente'):?>
