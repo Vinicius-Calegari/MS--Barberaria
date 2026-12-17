@@ -33,6 +33,13 @@ function msReport(PDO $pdo, DateTimeImmutable $from, DateTimeImmutable $to): arr
     $stmt = $pdo->prepare("SELECT COUNT(DISTINCT p.id) quantidade, COALESCE(SUM(i.subtotal),0) receita, COALESCE(SUM(i.custo_unitario*i.quantidade),0) custo FROM ms_pedidos p JOIN ms_pedido_itens i ON i.pedido_id=p.id WHERE p.status='concluido' AND p.finalizado_em>=? AND p.finalizado_em<?");
     $stmt->execute([$start,$end]);
     $vendas = $stmt->fetch();
+    try {
+        $desc = $pdo->prepare("SELECT COALESCE(SUM(desconto),0) FROM ms_pedidos WHERE status='concluido' AND finalizado_em>=? AND finalizado_em<?");
+        $desc->execute([$start,$end]);
+        $vendas['receita'] = (float)$vendas['receita'] - (float)$desc->fetchColumn();
+    } catch (PDOException) {
+        // Column not there yet: no coupons have been used.
+    }
     $stmt = $pdo->prepare("SELECT COALESCE(SUM(valor),0) FROM ms_despesas WHERE data_despesa>=? AND data_despesa<?");
     $stmt->execute([$from->format('Y-m-d'),$to->format('Y-m-d')]);
     $despesas=(float)$stmt->fetchColumn();

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/config/security.php';
+require_once __DIR__ . '/config/site-layout.php';
+require_once __DIR__ . '/config/loyalty.php';
 
 startSecureSession();
 if (!isset($_SESSION['usuario']['id'])) {
@@ -41,18 +43,63 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $erro = 'Escolha um horário futuro.';
     } else {
         $dataSql = $date->format('Y-m-d H:i:s');
+        $uid = (int) $_SESSION['usuario']['id'];
         $precoVigente = (float) $servicos[$servico]['preco'];
+        $codigoCupom = msCouponNormalize((string) ($_POST['cupom'] ?? ''));
+        $pagarComCoins = isset($_POST['pagar_bc']);
+        $custoCoins = $servicos[$servico]['bc_custo'] ?? null;
         try {
             $pdo->beginTransaction();
-            $reutilizar = $pdo->prepare("UPDATE agendamentos SET usuario_id=?, servico=?, preco_cobrado=?, status='pendente', comparecimento='aguardando', compareceu_em=NULL, observacoes=NULL WHERE barbeiro=? AND data_agendamento=? AND status='cancelado'");
-            $reutilizar->execute([(int)$_SESSION['usuario']['id'], $servico, $precoVigente, $barbeiro, $dataSql]);
-            if ($reutilizar->rowCount() === 0) {
-                $inserir = $pdo->prepare("INSERT INTO agendamentos (usuario_id, servico, barbeiro, data_agendamento, preco_cobrado, status, comparecimento) VALUES (?, ?, ?, ?, ?, 'pendente', 'aguardando')");
-                $inserir->execute([(int)$_SESSION['usuario']['id'], $servico, $barbeiro, $dataSql, $precoVigente]);
+            $cupomId = null;
+            $desconto = 0.0;
+            $bcPago = 0;
+            if ($pagarComCoins) {
+                if ($codigoCupom !== '') {
+                    throw new DomainException('Use o cupom ou as BarberCoins, os dois juntos não dá.');
+                }
+                if ($custoCoins === null || $custoCoins <= 0) {
+                    throw new DomainException('Esse serviço não pode ser trocado por BarberCoins.');
+                }
+                msCoinsLock($pdo, $uid);
+                if (msCoinsBalance($pdo, $uid) < $custoCoins) {
+                    throw new DomainException('Você ainda não tem BarberCoins suficientes para esse serviço.');
+                }
+                $bcPago = (int) $custoCoins;
+            } elseif ($codigoCupom !== '') {
+                $res = msCouponApply($pdo, $codigoCupom, 'servicos', $precoVigente, ['usuario_id' => $uid], true);
+                if (!$res['ok']) {
+                    throw new DomainException($res['erro']);
+                }
+                $cupomId = (int) $res['cupom']['id'];
+                $desconto = (float) $res['desconto'];
+            }
+            $precoFinal = $bcPago > 0 ? 0.0 : round($precoVigente - $desconto, 2);
+
+            $livre = $pdo->prepare("SELECT id FROM agendamentos WHERE barbeiro=? AND data_agendamento=? AND status='cancelado' LIMIT 1 FOR UPDATE");
+            $livre->execute([$barbeiro, $dataSql]);
+            $reaproveitar = $livre->fetchColumn();
+            if ($reaproveitar !== false) {
+                $agendamentoId = (int) $reaproveitar;
+                msCoinsUndoBooking($pdo, $agendamentoId);
+                $upd = $pdo->prepare("UPDATE agendamentos SET usuario_id=?, servico=?, preco_cobrado=?, cupom_id=?, desconto=?, bc_pago=?, status='pendente', comparecimento='aguardando', compareceu_em=NULL, observacoes=NULL WHERE id=?");
+                $upd->execute([$uid, $servico, $precoFinal, $cupomId, $desconto, $bcPago, $agendamentoId]);
+            } else {
+                $ins = $pdo->prepare("INSERT INTO agendamentos (usuario_id, servico, barbeiro, data_agendamento, preco_cobrado, cupom_id, desconto, bc_pago, status, comparecimento) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pendente', 'aguardando')");
+                $ins->execute([$uid, $servico, $barbeiro, $dataSql, $precoFinal, $cupomId, $desconto, $bcPago]);
+                $agendamentoId = (int) $pdo->lastInsertId();
+            }
+            if ($bcPago > 0) {
+                msCoinsAdd($pdo, $uid, -$bcPago, 'agendamento', $agendamentoId, $servico . ' em ' . $date->format('d/m \à\s H\h'));
             }
             $pdo->commit();
-            header('Location: agendamento.php?sucesso=' . rawurlencode('Horário reservado. Aguarde a confirmação da barbearia.'));
+            $msg = 'Horário reservado. Aguarde a confirmação da barbearia.';
+            if ($bcPago > 0) { $msg .= ' Você usou ' . msCoins($bcPago) . '.'; }
+            elseif ($desconto > 0) { $msg .= ' Cupom aplicado: R$ ' . number_format($desconto, 2, ',', '.') . ' de desconto.'; }
+            header('Location: agendamento.php?sucesso=' . rawurlencode($msg));
             exit;
+        } catch (DomainException $e) {
+            if ($pdo->inTransaction()) { $pdo->rollBack(); }
+            $erro = $e->getMessage();
         } catch (PDOException $e) {
             if ($pdo->inTransaction()) { $pdo->rollBack(); }
             $mysqlCode = (int)($e->errorInfo[1] ?? 0);
@@ -66,91 +113,107 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$stmt = $pdo->prepare("SELECT id, servico, barbeiro, data_agendamento, preco_cobrado, status, comparecimento FROM agendamentos WHERE usuario_id=? AND data_agendamento>=NOW() AND status<>'cancelado' ORDER BY data_agendamento ASC LIMIT 20");
+$stmt = $pdo->prepare("SELECT id, servico, barbeiro, data_agendamento, preco_cobrado, desconto, bc_pago, status, comparecimento FROM agendamentos WHERE usuario_id=? AND data_agendamento>=NOW() AND status<>'cancelado' ORDER BY data_agendamento ASC LIMIT 20");
 $stmt->execute([(int)$_SESSION['usuario']['id']]);
 $meusAgendamentos = $stmt->fetchAll();
 $proximo = $meusAgendamentos[0] ?? null;
+$saldoCoins = msCoinsBalance($pdo, (int) $_SESSION['usuario']['id']);
 ?>
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="robots" content="noindex">
-    <title>Minha agenda | MS Barbearia</title>
-    <link rel="icon" href="img/Logo.ico">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-    <link rel="stylesheet" href="css/rework.css">
-    <link rel="stylesheet" href="css/premium.css">
-</head>
-<body class="dashboard-page">
-<header class="dash-top">
-    <div class="container-ms dash-top-inner">
-        <a class="ms-brand" href="index.php"><span class="ms-emblem"><img src="img/Logo.png" alt="Símbolo do leão MS"></span><div><strong>MS BARBEARIA</strong><span>Área do cliente</span></div></a>
-        <div class="nav-actions">
-            <a class="btn-ms ghost" href="index.php"><i class="fa-solid fa-house"></i> Site</a>
-            <form action="logout.php" method="POST"><?= csrfField() ?><button class="btn-ms ghost" type="submit"><i class="fa-solid fa-right-from-bracket"></i> Sair</button></form>
-        </div>
+<?php
+$statusLabel = ['pendente' => 'Aguardando confirmação', 'confirmado' => 'Confirmado'];
+$hoje = (new DateTimeImmutable('today', $tz))->format('Y-m-d');
+siteHead('Minha agenda | MS Barbearia', '', false);
+siteHeader('agenda');
+?>
+<main class="page">
+  <div class="wrap">
+    <div class="page__head">
+      <h1>Olá, <?= h(explode(' ', (string) $_SESSION['usuario']['nome'])[0]) ?>.</h1>
+      <p><?= $proximo ? 'Seu próximo horário é ' . h((new DateTimeImmutable((string) $proximo['data_agendamento']))->format('d/m \à\s H\h')) . '. Quer marcar outro?' : 'Escolha o serviço, o dia e o horário.' ?></p>
     </div>
-</header>
 
-<main class="dash-main">
-    <div class="container-ms">
-        <div class="dash-heading">
-            <div><span class="eyebrow">Olá, <?= h((string)$_SESSION['usuario']['nome']) ?></span><h1>Minha agenda</h1><p class="muted" style="margin:6px 0 0">Reserve um novo horário e acompanhe suas próximas visitas.</p></div>
-            <?php if ($proximo): ?><div class="status <?= h((string)$proximo['status']) ?>">Próximo: <?= h((new DateTimeImmutable((string)$proximo['data_agendamento']))->format('d/m · H:i')) ?></div><?php endif; ?>
-        </div>
+    <?php if ($erro !== ''): ?><div class="alert alert--err" role="alert"><?= h($erro) ?></div><?php endif; ?>
+    <?php if ($sucesso !== ''): ?><div class="alert alert--ok" role="status"><?= h($sucesso) ?></div><?php endif; ?>
 
-        <?php if ($erro !== ''): ?><div class="alert-ms error"><?= h($erro) ?></div><?php endif; ?>
-        <?php if ($sucesso !== ''): ?><div class="alert-ms success"><?= h($sucesso) ?></div><?php endif; ?>
+    <div class="booking">
+      <section class="panel" aria-labelledby="t-reservar">
+        <h2 id="t-reservar">Reservar horário</h2>
+        <form method="POST" data-booking>
+          <?= csrfField() ?>
+          <fieldset>
+            <legend>Serviço</legend>
+            <div class="service-pick" style="margin-top:8px">
+              <?php foreach ($servicos as $nome => $dados): ?>
+                <label>
+                  <input type="radio" name="servico" value="<?= h($nome) ?>" data-preco="<?= h(number_format((float) $dados['preco'], 2, '.', '')) ?>" data-bc-custo="<?= isset($dados['bc_custo']) && $dados['bc_custo'] > 0 ? (int) $dados['bc_custo'] : '' ?>" <?= $servicoSelecionado === $nome ? 'checked' : '' ?> required>
+                  <span><strong><?= h($nome) ?></strong><small>R$ <?= number_format((float) $dados['preco'], 2, ',', '.') ?> · <?= (int) $dados['duracao'] ?> min</small><?php if (($dados['bc_ganho'] ?? 0) > 0): ?><small class="coin-note">Rende <?= (int) $dados['bc_ganho'] ?> BC</small><?php endif; ?></span>
+                </label>
+              <?php endforeach; ?>
+            </div>
+          </fieldset>
+          <div class="field">
+            <label for="data">Dia</label>
+            <input class="control" type="date" id="data" name="data" min="<?= h($hoje) ?>" required>
+          </div>
+          <fieldset>
+            <legend>Horário</legend>
+            <div data-slots aria-live="polite" style="margin-top:8px"><p class="muted">Escolha o dia para ver os horários.</p></div>
+          </fieldset>
+          <div class="pay" data-pay data-saldo="<?= (int) $saldoCoins ?>">
+            <div class="field">
+              <label for="cupom">Cupom de desconto <span class="muted">(opcional)</span></label>
+              <div class="inline-field">
+                <input class="control" id="cupom" name="cupom" maxlength="30" autocomplete="off" spellcheck="false" placeholder="EX.: PRIMEIROCORTE" value="<?= h(msCouponNormalize((string) ($_POST['cupom'] ?? ''))) ?>">
+                <button class="btn btn--small" type="button" data-coupon-check="servicos">Aplicar</button>
+              </div>
+              <p class="pay__msg" data-coupon-msg aria-live="polite"></p>
+            </div>
+            <label class="coin-pay" data-coin-pay hidden>
+              <input type="checkbox" name="pagar_bc" value="1">
+              <span>Pagar com BarberCoins: <strong data-coin-cost></strong> <small class="muted">(você tem <?= h(msCoins($saldoCoins)) ?>)</small></span>
+            </label>
+            <p class="pay__total">Total: <strong data-total>—</strong></p>
+          </div>
+          <button class="btn btn--red btn--block" type="submit">Confirmar reserva</button>
+          <p class="muted" style="margin-top:10px;font-size:.9rem">A barbearia confirma a reserva depois. Você acompanha o status aqui.</p>
+        </form>
+      </section>
 
-        <div class="dash-grid">
-            <section class="panel-ms">
-                <span class="eyebrow">Novo atendimento</span>
-                <h2 class="section-title" style="font-size:2.7rem;margin:7px 0 10px">Reservar horário</h2>
-                <p class="muted">Escolha o serviço, a data e um dos horários realmente disponíveis.</p>
-                <form method="POST" id="formAgendamento" style="margin-top:24px">
-                    <?= csrfField() ?>
-                    <div class="field-ms">
-                        <label for="servico">Serviço</label>
-                        <select class="control-ms" id="servico" name="servico" required>
-                            <option value="">Selecione o serviço</option>
-                            <?php foreach ($servicos as $nome => $dados): ?>
-                                <option value="<?= h($nome) ?>" <?= $servicoSelecionado === $nome ? 'selected' : '' ?>><?= h($nome) ?> · R$ <?= number_format((float)$dados['preco'],2,',','.') ?> · ~<?= (int)$dados['duracao'] ?> min</option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-                    <div class="form-grid">
-                        <div class="field-ms"><label for="data">Data</label><input class="control-ms" type="date" id="data" name="data" min="<?= h((new DateTimeImmutable('today',$tz))->format('Y-m-d')) ?>" required></div>
-                        <div class="field-ms"><label for="horario">Horário</label><select class="control-ms" id="horario" name="horario" required disabled><option value="">Selecione a data primeiro</option></select></div>
-                    </div>
-                    <button class="btn-ms primary" style="width:100%;margin-top:10px" type="submit"><i class="fa-solid fa-calendar-check"></i> Confirmar reserva</button>
+      <aside class="panel" aria-labelledby="t-proximos">
+        <a class="coin-card" href="barbercoins.php">
+          <span class="coin-card__icon" aria-hidden="true">BC</span>
+          <span><small>Suas BarberCoins</small><strong><?= number_format($saldoCoins, 0, ',', '.') ?></strong></span>
+          <span class="coin-card__go">Ver e trocar</span>
+        </a>
+        <h2 id="t-proximos">Próximos horários</h2>
+        <?php if (!$meusAgendamentos): ?>
+          <p class="muted">Nenhum horário marcado ainda.</p>
+        <?php else: ?>
+          <ul class="visits">
+            <?php foreach ($meusAgendamentos as $item): $quando = new DateTimeImmutable((string) $item['data_agendamento']); ?>
+              <li class="visit">
+                <div class="visit__head">
+                  <div>
+                    <strong><?= h((string) $item['servico']) ?></strong>
+                    <span class="muted"><?= h($quando->format('d/m')) ?> às <?= h($quando->format('H\h')) ?> · <?= (int) $item['bc_pago'] > 0 ? h(msCoins((int) $item['bc_pago'])) : 'R$ ' . number_format((float) $item['preco_cobrado'], 2, ',', '.') . ((float) $item['desconto'] > 0 ? ' com cupom' : '') ?></span>
+                  </div>
+                  <span class="badge badge--<?= h((string) $item['status']) ?>"><?= h($statusLabel[(string) $item['status']] ?? (string) $item['status']) ?></span>
+                </div>
+                <form action="cancelar_agendamento.php" method="POST" onsubmit="return confirm('Cancelar este horário?')">
+                  <?= csrfField() ?>
+                  <input type="hidden" name="id" value="<?= (int) $item['id'] ?>">
+                  <button class="btn btn--small btn--danger" type="submit">Cancelar</button>
                 </form>
-            </section>
-
-            <aside class="panel-ms">
-                <span class="eyebrow">Próximas visitas</span>
-                <h2 class="section-title" style="font-size:2.7rem;margin:7px 0 18px">Agendamentos</h2>
-                <?php if (!$meusAgendamentos): ?>
-                    <div class="appointment"><strong>Nenhum horário futuro.</strong><span class="muted">Sua próxima reserva aparecerá aqui.</span></div>
-                <?php else: ?>
-                    <div class="appointment-list">
-                    <?php foreach ($meusAgendamentos as $item): ?>
-                        <article class="appointment">
-                            <div class="appointment-head"><div><strong><?= h((string)$item['servico']) ?></strong><span class="muted"><?= h((new DateTimeImmutable((string)$item['data_agendamento']))->format('d/m/Y · H:i')) ?> · R$ <?= number_format((float)$item['preco_cobrado'],2,',','.') ?></span></div><span class="status <?= h((string)$item['status']) ?>"><?= h((string)$item['status']) ?></span></div>
-                            <form action="cancelar_agendamento.php" method="POST" style="margin-top:13px" onsubmit="return confirm('Cancelar este agendamento?')"><?= csrfField() ?><input type="hidden" name="id" value="<?= (int)$item['id'] ?>"><button class="btn-ms danger" type="submit"><i class="fa-regular fa-circle-xmark"></i> Cancelar</button></form>
-                        </article>
-                    <?php endforeach; ?>
-                    </div>
-                <?php endif; ?>
-            </aside>
-        </div>
+              </li>
+            <?php endforeach; ?>
+          </ul>
+        <?php endif; ?>
+        <form action="logout.php" method="POST" style="margin-top:18px">
+          <?= csrfField() ?>
+          <button class="btn btn--small" type="submit">Sair da conta</button>
+        </form>
+      </aside>
     </div>
+  </div>
 </main>
-<script>
-const dataInput=document.getElementById('data');const horarioSelect=document.getElementById('horario');
-dataInput.addEventListener('change',async()=>{const data=dataInput.value;horarioSelect.disabled=true;horarioSelect.innerHTML='<option>Consultando...</option>';if(!data){horarioSelect.innerHTML='<option value="">Selecione a data primeiro</option>';return;}try{const r=await fetch(`buscar-horarios.php?data=${encodeURIComponent(data)}`,{headers:{'X-Requested-With':'XMLHttpRequest'}});horarioSelect.innerHTML=await r.text();horarioSelect.disabled=!r.ok;}catch(e){horarioSelect.innerHTML='<option value="">Erro ao consultar horários</option>';}});
-</script>
-<script src="js/premium.js" defer></script>
-</body>
-</html>
+<?php siteFooter(); ?>

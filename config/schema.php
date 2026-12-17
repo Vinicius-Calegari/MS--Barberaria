@@ -1,0 +1,126 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Additive, idempotent schema upgrades that the app applies by itself.
+ * Production (TiDB) is upgraded on the first request after a deploy, so no
+ * one needs to run SQL by hand. Nothing here drops or rewrites existing data.
+ */
+
+const MS_SCHEMA_VERSION = 4;
+
+function msSchemaColumnExists(PDO $pdo, string $table, string $column): bool
+{
+    $st = $pdo->prepare('SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = ? AND column_name = ?');
+    $st->execute([$table, $column]);
+    return (int) $st->fetchColumn() > 0;
+}
+
+/** Adds a column if missing. Returns true when it was created now. */
+function msSchemaAddColumn(PDO $pdo, string $table, string $column, string $definition): bool
+{
+    if (msSchemaColumnExists($pdo, $table, $column)) {
+        return false;
+    }
+    try {
+        $pdo->exec("ALTER TABLE `$table` ADD COLUMN `$column` $definition");
+        return true;
+    } catch (PDOException $e) {
+        // Another request may have added it at the same moment.
+        if ((int) ($e->errorInfo[1] ?? 0) === 1060) {
+            return false;
+        }
+        throw $e;
+    }
+}
+
+function msEnsureSchema(PDO $pdo): void
+{
+    static $done = false;
+    if ($done) {
+        return;
+    }
+    $done = true;
+
+    try {
+        $versao = (int) $pdo->query('SELECT MAX(versao) FROM ms_schema_versao')->fetchColumn();
+        if ($versao >= MS_SCHEMA_VERSION) {
+            return;
+        }
+    } catch (PDOException) {
+        // Table does not exist yet: run the upgrade below.
+    }
+
+    try {
+        msUpgradeSchemaTo4($pdo);
+        $pdo->exec('CREATE TABLE IF NOT EXISTS ms_schema_versao (versao INT NOT NULL PRIMARY KEY) ENGINE=InnoDB');
+        $pdo->exec('INSERT IGNORE INTO ms_schema_versao (versao) VALUES (' . MS_SCHEMA_VERSION . ')');
+    } catch (Throwable $e) {
+        error_log('Falha ao atualizar o banco: ' . $e->getMessage());
+    }
+}
+
+function msUpgradeSchemaTo4(PDO $pdo): void
+{
+    // Coupons. Usage is counted from bookings and orders, so it never drifts.
+    $pdo->exec("CREATE TABLE IF NOT EXISTS ms_cupons (
+        id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        codigo VARCHAR(30) NOT NULL,
+        tipo ENUM('percentual','valor') NOT NULL DEFAULT 'percentual',
+        valor DECIMAL(10,2) NOT NULL,
+        aplica_em ENUM('tudo','servicos','loja') NOT NULL DEFAULT 'tudo',
+        valido_ate DATE NULL,
+        usos_max INT UNSIGNED NULL,
+        por_cliente TINYINT(1) NOT NULL DEFAULT 0,
+        ativo TINYINT(1) NOT NULL DEFAULT 1,
+        criado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE KEY uq_ms_cupons_codigo (codigo)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
+    // BarberCoins ledger: the balance is the sum of a client's rows.
+    $pdo->exec("CREATE TABLE IF NOT EXISTS ms_barbercoins_mov (
+        id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        usuario_id INT NOT NULL,
+        quantidade INT NOT NULL,
+        origem VARCHAR(20) NOT NULL,
+        ref_id BIGINT NULL,
+        descricao VARCHAR(160) NOT NULL,
+        criado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE KEY uq_bc_origem_ref (origem, ref_id),
+        INDEX idx_bc_usuario (usuario_id, criado_em),
+        CONSTRAINT fk_bc_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
+    $pdo->exec("CREATE TABLE IF NOT EXISTS ms_barbercoins_resgates (
+        id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        usuario_id INT NOT NULL,
+        produto_id INT UNSIGNED NOT NULL,
+        nome_snapshot VARCHAR(130) NOT NULL,
+        custo INT UNSIGNED NOT NULL,
+        status ENUM('pendente','entregue','cancelado') NOT NULL DEFAULT 'pendente',
+        criado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        finalizado_em DATETIME NULL,
+        INDEX idx_bc_resgates_status (status, criado_em),
+        CONSTRAINT fk_bc_resgate_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE,
+        CONSTRAINT fk_bc_resgate_produto FOREIGN KEY (produto_id) REFERENCES ms_produtos(id) ON DELETE RESTRICT
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
+    // Starting values, all editable in the admin: 1 coin per R$ 10 spent on a
+    // service, and an item costs about its price in coins (R$ 50 -> 50 coins).
+    if (msSchemaAddColumn($pdo, 'servicos', 'bc_ganho', 'INT UNSIGNED NOT NULL DEFAULT 0')) {
+        $pdo->exec('UPDATE servicos SET bc_ganho = FLOOR(preco / 10)');
+    }
+    if (msSchemaAddColumn($pdo, 'servicos', 'bc_custo', 'INT UNSIGNED NULL')) {
+        $pdo->exec('UPDATE servicos SET bc_custo = CEIL(preco)');
+    }
+    if (msSchemaAddColumn($pdo, 'ms_produtos', 'bc_custo', 'INT UNSIGNED NULL')) {
+        $pdo->exec("UPDATE ms_produtos SET bc_custo = CEIL(preco) WHERE categoria NOT LIKE '% · DEMO'");
+    }
+
+    msSchemaAddColumn($pdo, 'agendamentos', 'cupom_id', 'INT UNSIGNED NULL');
+    msSchemaAddColumn($pdo, 'agendamentos', 'desconto', 'DECIMAL(10,2) NOT NULL DEFAULT 0');
+    msSchemaAddColumn($pdo, 'agendamentos', 'bc_pago', 'INT UNSIGNED NOT NULL DEFAULT 0');
+    msSchemaAddColumn($pdo, 'ms_pedidos', 'cupom_id', 'INT UNSIGNED NULL');
+    msSchemaAddColumn($pdo, 'ms_pedidos', 'desconto', 'DECIMAL(10,2) NOT NULL DEFAULT 0');
+}

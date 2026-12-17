@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/config/security.php';
 require_once __DIR__ . '/config/database.php';
+require_once __DIR__ . '/config/loyalty.php';
 startSecureSession();
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -15,6 +16,7 @@ if(($_SESSION['last_order_time']??0)>time()-25)respond(429,'Aguarde alguns segun
 $nome=trim((string)($_POST['nome']??''));
 $telefone=preg_replace('/\D+/','',(string)($_POST['telefone']??''))??'';
 $obs=mb_substr(trim((string)($_POST['observacao']??'')),0,600);
+$codigoCupom=msCouponNormalize((string)($_POST['cupom']??''));
 if(mb_strlen($nome)<2||mb_strlen($nome)>120||strlen($telefone)<10||strlen($telefone)>13)respond(422,'Confira seu nome e número de WhatsApp.');
 $raw=json_decode((string)($_POST['itens']??'null'),true);
 if(!is_array($raw)||!$raw||count($raw)>20)respond(422,'Sua sacola não contém produtos válidos.');
@@ -37,13 +39,21 @@ try {
   $subtotal=round((float)$row['preco']*$qtd,2);$total+=$subtotal;
   $linhas[]=[$id,(string)$row['nome'],(float)$row['preco'],(float)$row['custo'],$qtd,$subtotal];
  }
- $st=$pdo->prepare("INSERT INTO ms_pedidos(cliente_nome,telefone,observacao,total) VALUES (?,?,?,?)");
- $st->execute([$nome,$telefone,$obs,number_format($total,2,'.','')]);$order=(int)$pdo->lastInsertId();
+ $cupomId=null;$desconto=0.0;
+ if($codigoCupom!==''){
+  $res=msCouponApply($pdo,$codigoCupom,'loja',$total,['telefone'=>$telefone],true);
+  if(!$res['ok']){$pdo->rollBack();respond(422,$res['erro']);}
+  $cupomId=(int)$res['cupom']['id'];$desconto=(float)$res['desconto'];
+ }
+ $subtotalPedido=$total;$total=round($total-$desconto,2);
+ $st=$pdo->prepare("INSERT INTO ms_pedidos(cliente_nome,telefone,observacao,total,cupom_id,desconto) VALUES (?,?,?,?,?,?)");
+ $st->execute([$nome,$telefone,$obs,number_format($total,2,'.',''),$cupomId,number_format($desconto,2,'.','')]);$order=(int)$pdo->lastInsertId();
  $st=$pdo->prepare('INSERT INTO ms_pedido_itens(pedido_id,produto_id,nome_snapshot,preco_unitario,custo_unitario,quantidade,subtotal) VALUES (?,?,?,?,?,?,?)');
  foreach($linhas as $line){$st->execute(array_merge([$order],$line));}
  $pdo->commit();$_SESSION['last_order_time']=time();
  $message="Olá, MS Barbearia! Gostaria de confirmar o pedido #$order:\n";
  foreach($linhas as $line){$message.="- {$line[4]}× {$line[1]} (R$ ".number_format($line[5],2,',','.').")\n";}
+ if($desconto>0)$message.="Subtotal: R$ ".number_format($subtotalPedido,2,',','.')."\nCupom $codigoCupom: -R$ ".number_format($desconto,2,',','.')."\n";
  $message.="Total: R$ ".number_format($total,2,',','.')."\nNome: $nome\nContato: $telefone";
  if($obs!=='')$message.="\nObservação: $obs";
  $message.="\n\nSei que o pedido está sujeito à confirmação de estoque e pagamento.";

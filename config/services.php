@@ -57,7 +57,7 @@ $defaults = [
 try {
     require_once __DIR__ . '/database.php';
     $pdo = getDBConnection();
-    $rows = $pdo->query('SELECT nome, preco, duracao, ativo FROM servicos WHERE ativo = 1 ORDER BY nome')->fetchAll();
+    $rows = $pdo->query('SELECT nome, preco, duracao, ativo, bc_ganho, bc_custo FROM servicos WHERE ativo = 1 ORDER BY nome')->fetchAll();
 
     $ativos = [];
     foreach ($rows as $row) {
@@ -69,6 +69,8 @@ try {
         ];
         $item['preco'] = (float)$row['preco'];
         $item['duracao'] = (int)$row['duracao'];
+        $item['bc_ganho'] = (int)($row['bc_ganho'] ?? 0);
+        $item['bc_custo'] = isset($row['bc_custo']) ? (int)$row['bc_custo'] : null;
         $ativos[$nome] = $item;
     }
     return $ativos;

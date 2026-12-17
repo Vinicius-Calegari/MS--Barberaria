@@ -75,6 +75,19 @@ Isso significa que alterar o preço de um serviço no painel:
 
 Essa separação evita relatórios financeiros incorretos.
 
+## Cupons e BarberCoins
+
+**Cupons** (admin → Cupons): desconto em porcentagem ou valor fixo, válido para serviços, loja ou os dois, com validade, limite de usos e opção de uma vez por cliente. O cliente digita o código ao marcar o horário ou no carrinho. O uso é contado a partir das reservas e pedidos não cancelados, então cancelar devolve o uso.
+
+**BarberCoins** (admin → BarberCoins): pontos de fidelidade guardados no banco (não é uma criptomoeda de blockchain).
+
+- O cliente ganha moedas quando o admin marca "Veio" na agenda; desfazer a presença retira as moedas.
+- Cada serviço tem quanto **rende** e quanto **custa** em moedas; cada produto tem quanto **custa**. Tudo editável no painel.
+- Serviços são pagos com moedas na hora de marcar; produtos são trocados em `barbercoins.php` e retirados na barbearia (o estoque é separado na troca).
+- O saldo é a soma do extrato (`ms_barbercoins_mov`); cancelamentos apagam o lançamento correspondente.
+
+O banco é atualizado sozinho na primeira conexão após o deploy (`config/schema.php`): só cria tabelas e colunas que faltam, sem apagar dados.
+
 ## Comparecimento
 
 O status operacional da reserva e o comparecimento são campos diferentes:
@@ -131,7 +144,7 @@ Requisitos: PHP 8+, `pdo_mysql` e MySQL/MariaDB.
 
 ## Produção
 
-O deploy **atual** usa **PHP 8.4 + Apache no Render (Docker)**, conectado por TLS ao **MySQL Free do Aiven**. O código em produção está na branch `deploy/render-free-2026`. O sistema mantém as áreas do cliente, administração, MS Store, estoque, pedidos e financeiro.
+O deploy **atual** usa **PHP 8.4 + Apache no Render (Docker)**, conectado por TLS ao **TiDB Cloud Starter** (compatível com MySQL, plano gratuito). O banco saiu do Aiven em dezembro de 2026, porque o MySQL gratuito de lá foi descontinuado. Um workflow de keep-alive chama `/health.php` de hora em hora para o serviço gratuito do Render não ficar parado. O código em produção está na branch `deploy/render-free-2026`. O sistema mantém as áreas do cliente, administração, MS Store, estoque, pedidos e financeiro.
 
 As migrações do banco são feitas de forma controlada, preservando os dados anteriores; a aplicação no Render não deve recriar ou sobrescrever a base. O Dockerfile e a configuração de produção estão na branch de deploy. A branch `master` conserva o histórico/base original do projeto.
 
@@ -150,15 +163,22 @@ admin/
 └── service_action.php
 
 config/
+├── loyalty.php       # regras de cupons e BarberCoins
+├── schema.php        # atualização automática do banco
 ├── database.php
 ├── security.php
-└── services.php
+├── services.php
+└── site-layout.php   # cabeçalho, rodapé e <head> das páginas públicas
+
+css/site.css          # visual das páginas públicas (tema claro e escuro)
+js/site.js            # tema, menu no celular e horários livres
 
 database/
 ├── migrate.php
 └── schema.sql
 
 agendamento.php
+horarios.php          # JSON de horários livres (?proximo=1 ou ?data=AAAA-MM-DD)
 buscar-horarios.php
 cancelar_agendamento.php
 index.php
@@ -177,6 +197,8 @@ cadastro.php
 - [x] confirmação de comparecimento/falta
 - [x] receita prevista e realizada
 - [x] CI de sintaxe PHP
+- [x] cupons de desconto
+- [x] BarberCoins (fidelidade)
 - [ ] relatórios mensais exportáveis
 - [ ] dashboard com gráficos
 - [ ] lembretes automáticos por WhatsApp
