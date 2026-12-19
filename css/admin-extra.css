@@ -39,3 +39,9 @@
 .photo-form .btn-ms[disabled] { opacity: 0.45; cursor: not-allowed; }
 .photo-reset { width: 100%; justify-content: center; }
 @media (max-width: 780px) { .map-preview { grid-template-columns: 1fr; } }
+
+/* Bloquear horários */
+.check-ms { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 22px; cursor: pointer; font-size: 0.86rem; }
+.check-ms input { width: 18px; height: 18px; accent-color: #c8102e; }
+.block-client { margin: 2px 0; font-size: 0.82rem; line-height: 1.6; }
+.block-client .status { margin-right: 4px; }

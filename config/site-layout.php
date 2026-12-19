@@ -81,7 +81,7 @@ function siteFooter(): void
     <span><a href="produtos.php">Loja</a> · <a href="admin/login.php">Área da barbearia</a></span>
   </div>
 </footer>
-<script src="js/site.js?v=3" defer></script>
+<script src="js/site.js?v=4" defer></script>
 </body>
 </html>
 <?php

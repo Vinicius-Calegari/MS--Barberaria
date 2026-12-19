@@ -6,6 +6,7 @@ function adminSidebar(string $active): void {
  $links=[
   ['index.php','Dashboard','fa-chart-pie','dashboard'],
   ['index.php#agenda','Agendamentos','fa-calendar-days','agenda'],
+  ['bloqueios.php','Bloquear horários','fa-calendar-xmark','bloqueios'],
   ['servicos.php','Serviços e preços','fa-scissors','servicos'],
   ['produtos.php','Produtos e estoque','fa-shirt','produtos'],
   ['vendas.php','Pedidos e vendas','fa-bag-shopping','vendas'],

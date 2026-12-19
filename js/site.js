@@ -86,14 +86,17 @@
         }
         const free = info.horarios.filter((h) => h.estado === 'livre');
         if (free.length === 0) {
-          box.innerHTML = '<p class="muted">Nenhum horário livre nesse dia. Tente outra data.</p>';
+          const closed = info.horarios.every((h) => h.estado === 'fechado');
+          box.innerHTML = closed
+            ? '<p class="muted">A barbearia não vai atender nesse dia. Escolha outra data.</p>'
+            : '<p class="muted">Nenhum horário livre nesse dia. Tente outra data.</p>';
           return;
         }
         box.innerHTML = `<div class="slots">${info.horarios
           .map((h, i) => {
             const off = h.estado !== 'livre';
             const id = `h${i}`;
-            const label = off ? `${hour(h.horario)}, ${h.estado === 'ocupado' ? 'ocupado' : 'já passou'}` : hour(h.horario);
+            const label = off ? `${hour(h.horario)}, ${{ ocupado: 'ocupado', fechado: 'barbearia fechada' }[h.estado] || 'já passou'}` : hour(h.horario);
             return `<input class="slot-input" type="radio" name="horario" id="${id}" value="${h.horario}" ${off ? 'disabled' : ''} ${preselect === h.horario && !off ? 'checked' : ''} required>`
               + `<label class="slot${off ? ' is-off' : ''}" for="${id}" aria-label="${label}">${hour(h.horario)}</label>`;
           })

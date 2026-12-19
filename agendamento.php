@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/config/database.php';
+require_once __DIR__ . '/config/blocks.php';
 require_once __DIR__ . '/config/security.php';
 require_once __DIR__ . '/config/site-layout.php';
 require_once __DIR__ . '/config/loyalty.php';
@@ -41,6 +42,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $erro = 'Selecione uma data e um horário válidos.';
     } elseif ($date <= $agora) {
         $erro = 'Escolha um horário futuro.';
+    } elseif (msSlotBlocked($pdo, $data, $horario)) {
+        $erro = 'A barbearia não atende nesse horário. Escolha outro.';
     } else {
         $dataSql = $date->format('Y-m-d H:i:s');
         $uid = (int) $_SESSION['usuario']['id'];

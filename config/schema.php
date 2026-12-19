@@ -8,7 +8,7 @@ declare(strict_types=1);
  * one needs to run SQL by hand. Nothing here drops or rewrites existing data.
  */
 
-const MS_SCHEMA_VERSION = 5;
+const MS_SCHEMA_VERSION = 6;
 
 function msSchemaColumnExists(PDO $pdo, string $table, string $column): bool
 {
@@ -55,6 +55,7 @@ function msEnsureSchema(PDO $pdo): void
     try {
         msUpgradeSchemaTo4($pdo);
         msUpgradeSchemaTo5($pdo);
+        msUpgradeSchemaTo6($pdo);
         $pdo->exec('CREATE TABLE IF NOT EXISTS ms_schema_versao (versao INT NOT NULL PRIMARY KEY) ENGINE=InnoDB');
         $pdo->exec('INSERT IGNORE INTO ms_schema_versao (versao) VALUES (' . MS_SCHEMA_VERSION . ')');
     } catch (Throwable $e) {
@@ -142,5 +143,20 @@ function msUpgradeSchemaTo5(PDO $pdo): void
         tipo VARCHAR(32) NOT NULL,
         alt VARCHAR(160) NOT NULL DEFAULT '',
         atualizado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+}
+
+function msUpgradeSchemaTo6(PDO $pdo): void
+{
+    // Hours the barbershop closes on a given date. hora_fim is exclusive:
+    // 18 to 19 blocks the 18:00 slot; 9 to 19 is the whole day.
+    $pdo->exec("CREATE TABLE IF NOT EXISTS ms_bloqueios (
+        id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        data DATE NOT NULL,
+        hora_inicio TINYINT UNSIGNED NOT NULL,
+        hora_fim TINYINT UNSIGNED NOT NULL,
+        motivo VARCHAR(120) NOT NULL DEFAULT '',
+        criado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        KEY idx_bloqueio_data (data)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
 }

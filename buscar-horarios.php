@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/config/database.php';
+require_once __DIR__ . '/config/blocks.php';
 
 header('Content-Type: text/html; charset=UTF-8');
 
@@ -43,6 +44,7 @@ try {
     );
     $stmt->execute([$barbeiro, $inicio, $fim]);
     $ocupados = array_fill_keys(array_column($stmt->fetchAll(), 'horario'), true);
+    $bloqueados = msBlockedSlots($pdo, $data);
 } catch (PDOException $e) {
     error_log('Falha ao consultar horários: ' . $e->getMessage());
     http_response_code(500);
@@ -53,15 +55,18 @@ try {
 $options = '<option value="">Selecione um horário</option>';
 $agora = new DateTimeImmutable('now', $tz);
 
-for ($h = 9; $h < 19; $h++) {
+for ($h = MS_ABRE; $h < MS_FECHA; $h++) {
     $horario = sprintf('%02d:00', $h);
     $instante = DateTimeImmutable::createFromFormat('!Y-m-d H:i', $data . ' ' . $horario, $tz);
     $passou = $instante !== false && $instante <= $agora;
     $ocupado = isset($ocupados[$horario]);
-    $disabled = $passou || $ocupado;
+    $fechado = array_key_exists($horario, $bloqueados);
+    $disabled = $passou || $ocupado || $fechado;
 
     $label = $horario;
-    if ($ocupado) {
+    if ($fechado && !$ocupado && !$passou) {
+        $label .= ' (Fechado)';
+    } elseif ($ocupado) {
         $label .= ' (Ocupado)';
     } elseif ($passou) {
         $label .= ' (Indisponível)';

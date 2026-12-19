@@ -30,7 +30,7 @@ $descricaoGrupo = [
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>Fotos e endereço | MS Studio</title><link rel="icon" href="../img/Logo.ico">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-<link rel="stylesheet" href="../css/rework.css"><link rel="stylesheet" href="../css/premium.css"><link rel="stylesheet" href="../css/admin-extra.css?v=3"></head>
+<link rel="stylesheet" href="../css/rework.css"><link rel="stylesheet" href="../css/premium.css"><link rel="stylesheet" href="../css/admin-extra.css?v=4"></head>
 <body class="admin-premium"><div class="admin-layout"><?php adminSidebar('site'); ?>
 <main class="admin-content">
 <header class="admin-head"><div><span class="eyebrow">MS Studio / Site</span><h1>Fotos e endereço</h1><p class="muted">O que você salvar aqui aparece no site na hora.</p></div><a class="btn-ms ghost" href="../index.php" target="_blank" rel="noopener">Ver site <i class="fa-solid fa-arrow-up-right-from-square"></i></a></header>

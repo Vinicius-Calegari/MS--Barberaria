@@ -98,6 +98,11 @@ No painel, **Fotos e endereço** (`admin/site.php`) troca:
 
 As fotos ficam no banco (`ms_imagens`) e são servidas por `imagem.php`. O navegador reduz a foto (lado maior de 1800 px) antes de enviar. "Voltar à original" apaga a foto trocada e o site volta a usar o arquivo de `img/`.
 
+
+## Bloquear horários
+
+No painel, **Bloquear horários** (`admin/bloqueios.php`) fecha um dia inteiro ou só parte dele (por exemplo, sexta a partir das 18h). Os horários bloqueados aparecem como indisponíveis no agendamento e somem de "hoje ainda tem horário"; o envio direto do formulário também é recusado. Se alguém já tinha marcado no horário bloqueado, a tela avisa e mostra o contato para a barbearia avisar o cliente. Os bloqueios ficam na tabela `ms_bloqueios`, criada sozinha no deploy.
+
 ## Comparecimento
 
 O status operacional da reserva e o comparecimento são campos diferentes:

@@ -12,6 +12,7 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/config/database.php';
+require_once __DIR__ . '/config/blocks.php';
 
 header('Content-Type: application/json; charset=UTF-8');
 header('Cache-Control: no-store');
@@ -30,12 +31,15 @@ function diaLivre(PDO $pdo, DateTimeImmutable $dia, DateTimeImmutable $agora, st
     );
     $stmt->execute([$barbeiro, $dia->format('Y-m-d 00:00:00'), $dia->modify('+1 day')->format('Y-m-d 00:00:00')]);
     $ocupados = array_fill_keys(array_column($stmt->fetchAll(), 'horario'), true);
+    $bloqueados = msBlockedSlots($pdo, $dia->format('Y-m-d'));
 
     $horarios = [];
-    for ($h = 9; $h < 19; $h++) {
+    for ($h = MS_ABRE; $h < MS_FECHA; $h++) {
         $horario = sprintf('%02d:00', $h);
         $instante = DateTimeImmutable::createFromFormat('!Y-m-d H:i', $dia->format('Y-m-d') . ' ' . $horario, $tz);
-        $estado = isset($ocupados[$horario]) ? 'ocupado' : ($instante <= $agora ? 'passou' : 'livre');
+        $estado = isset($ocupados[$horario]) ? 'ocupado'
+            : ($instante <= $agora ? 'passou'
+            : (array_key_exists($horario, $bloqueados) ? 'fechado' : 'livre'));
         $horarios[] = ['horario' => $horario, 'estado' => $estado];
     }
     return $horarios;
