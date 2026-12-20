@@ -21,7 +21,7 @@ $aplicaLabel = ['tudo' => 'Serviços e loja', 'servicos' => 'Só serviços', 'lo
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>Cupons | MS Studio</title><link rel="icon" href="../img/Logo.ico">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-<link rel="stylesheet" href="../css/rework.css"><link rel="stylesheet" href="../css/premium.css"><link rel="stylesheet" href="../css/admin-extra.css?v=4"></head>
+<link rel="stylesheet" href="../css/rework.css"><link rel="stylesheet" href="../css/premium.css"><link rel="stylesheet" href="../css/admin-extra.css?v=5"></head>
 <body class="admin-premium"><div class="admin-layout"><?php adminSidebar('cupons'); ?>
 <main class="admin-content">
 <header class="admin-head"><div><span class="eyebrow">MS Studio / Promoções</span><h1>Cupons de desconto</h1><p class="muted">Crie códigos para a agenda, para a loja ou para os dois. O cliente digita o código ao marcar o horário ou no carrinho.</p></div></header>

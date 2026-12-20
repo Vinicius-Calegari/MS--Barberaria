@@ -48,7 +48,7 @@ $filtrando = $termo !== '' || $categoria !== '';
       <div class="panel" style="text-align:center;margin-top:20px">
         <h2><?= $filtrando ? 'Nada encontrado' : 'As peças estão chegando' ?></h2>
         <p class="muted"><?= $filtrando ? 'Tente outra busca ou veja tudo.' : 'Fale com a MS pelo WhatsApp para saber das novidades.' ?></p>
-        <a class="btn" style="margin-top:14px" href="<?= $filtrando ? 'produtos.php' : 'https://wa.me/5531995262066' ?>"><?= $filtrando ? 'Ver tudo' : 'Chamar no WhatsApp' ?></a>
+        <a class="btn" style="margin-top:14px" href="<?= $filtrando ? 'produtos.php' : msWhatsappLink() ?>"><?= $filtrando ? 'Ver tudo' : 'Chamar no WhatsApp' ?></a>
       </div>
     <?php else: ?>
       <ul class="shop">

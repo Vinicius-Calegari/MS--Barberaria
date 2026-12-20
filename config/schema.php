@@ -8,7 +8,7 @@ declare(strict_types=1);
  * one needs to run SQL by hand. Nothing here drops or rewrites existing data.
  */
 
-const MS_SCHEMA_VERSION = 6;
+const MS_SCHEMA_VERSION = 7;
 
 function msSchemaColumnExists(PDO $pdo, string $table, string $column): bool
 {
@@ -56,6 +56,7 @@ function msEnsureSchema(PDO $pdo): void
         msUpgradeSchemaTo4($pdo);
         msUpgradeSchemaTo5($pdo);
         msUpgradeSchemaTo6($pdo);
+        msUpgradeSchemaTo7($pdo);
         $pdo->exec('CREATE TABLE IF NOT EXISTS ms_schema_versao (versao INT NOT NULL PRIMARY KEY) ENGINE=InnoDB');
         $pdo->exec('INSERT IGNORE INTO ms_schema_versao (versao) VALUES (' . MS_SCHEMA_VERSION . ')');
     } catch (Throwable $e) {
@@ -159,4 +160,17 @@ function msUpgradeSchemaTo6(PDO $pdo): void
         criado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
         KEY idx_bloqueio_data (data)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+}
+
+function msUpgradeSchemaTo7(PDO $pdo): void
+{
+    // One row per day, locked while a booking is saved, so two bookings that
+    // overlap in time on the same day can never be created at the same moment.
+    $pdo->exec("CREATE TABLE IF NOT EXISTS ms_dia_lock (
+        data DATE NOT NULL PRIMARY KEY,
+        v INT UNSIGNED NOT NULL DEFAULT 0
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
+    // When the barbershop sent the WhatsApp reminder for a booking.
+    msSchemaAddColumn($pdo, 'agendamentos', 'lembrete_em', 'DATETIME NULL');
 }

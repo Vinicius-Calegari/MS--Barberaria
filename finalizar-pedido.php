@@ -3,6 +3,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/config/security.php';
 require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/config/loyalty.php';
+require_once __DIR__ . '/config/site-config.php';
 startSecureSession();
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -57,5 +58,5 @@ try {
  $message.="Total: R$ ".number_format($total,2,',','.')."\nNome: $nome\nContato: $telefone";
  if($obs!=='')$message.="\nObservação: $obs";
  $message.="\n\nSei que o pedido está sujeito à confirmação de estoque e pagamento.";
- respond(200,'Pedido #'.$order.' criado! Vamos abrir o WhatsApp.','https://wa.me/5531995262066?text='.rawurlencode($message));
+ respond(200,'Pedido #'.$order.' criado! Vamos abrir o WhatsApp.',msWhatsappLink($message));
 }catch(Throwable $e){if(isset($pdo)&&$pdo->inTransaction())$pdo->rollBack();error_log('Falha em pedido: '.$e->getMessage());respond(500,'Não foi possível registrar seu pedido. Tente novamente.');}

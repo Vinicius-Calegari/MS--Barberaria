@@ -26,6 +26,12 @@ const MS_CONFIG_PADRAO = [
     'cidade' => 'Ferros',
     'uf' => 'MG',
     'cep' => '',
+    // Opening hours (edited in "Funcionamento").
+    'dias_abertos' => '2,3,4,5,6',
+    'hora_abre' => '9',
+    'hora_fecha' => '19',
+    'passo' => '30',
+    'whatsapp' => '5531995262066',
 ];
 
 /** Fixed photo slots: key => [label in the admin, original file, original alt text]. */
@@ -143,4 +149,116 @@ function msFoto(string $chave): array
 {
     [, $arquivo, $alt] = MS_FOTOS_FIXAS[$chave];
     return [msFotoUrl($chave, $arquivo), msFotoAlt($chave, $alt)];
+}
+
+
+/* ---------- opening hours and WhatsApp ---------- */
+
+const MS_DIAS_SEMANA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+
+/** Days the barbershop opens, 0 = Sunday ... 6 = Saturday. */
+function msDiasAbertos(): array
+{
+    $dias = [];
+    foreach (explode(',', msConfig()['dias_abertos']) as $d) {
+        if ($d !== '' && ctype_digit($d) && (int) $d <= 6) {
+            $dias[(int) $d] = (int) $d;
+        }
+    }
+    ksort($dias);
+    return array_values($dias);
+}
+
+function msAbre(): int
+{
+    return max(0, min(22, (int) msConfig()['hora_abre']));
+}
+
+function msFecha(): int
+{
+    return max(msAbre() + 1, min(24, (int) msConfig()['hora_fecha']));
+}
+
+/** Minutes between the start of two bookable times: 30 or 60. */
+function msPasso(): int
+{
+    return (int) msConfig()['passo'] === 60 ? 60 : 30;
+}
+
+/** "terça a sábado", "segunda, quarta e sexta" */
+function msDiasTexto(): string
+{
+    $dias = msDiasAbertos();
+    if (!$dias) {
+        return 'sem dias de atendimento';
+    }
+    $runs = [];
+    foreach ($dias as $d) {
+        if ($runs && end($runs)[1] === $d - 1) {
+            $runs[array_key_last($runs)][1] = $d;
+        } else {
+            $runs[] = [$d, $d];
+        }
+    }
+    $partes = [];
+    foreach ($runs as [$a, $b]) {
+        if ($b - $a >= 2) {
+            $partes[] = MS_DIAS_SEMANA[$a] . ' a ' . MS_DIAS_SEMANA[$b];
+        } else {
+            for ($d = $a; $d <= $b; $d++) {
+                $partes[] = MS_DIAS_SEMANA[$d];
+            }
+        }
+    }
+    if (count($partes) === 1) {
+        return $partes[0];
+    }
+    $ultimo = array_pop($partes);
+    return implode(', ', $partes) . ' e ' . $ultimo;
+}
+
+/** "9h às 19h" */
+function msHorarioTexto(): string
+{
+    return msAbre() . 'h às ' . msFecha() . 'h';
+}
+
+/** Digits only, with country code: 5531995262066 */
+function msWhatsappDigitos(): string
+{
+    return preg_replace('/\D+/', '', msConfig()['whatsapp']) ?? '';
+}
+
+function msWhatsappLink(string $texto = ''): string
+{
+    return 'https://wa.me/' . msWhatsappDigitos() . ($texto !== '' ? '?text=' . rawurlencode($texto) : '');
+}
+
+/** "(31) 9 9526-2066" */
+function msWhatsappFormatado(): string
+{
+    $n = msWhatsappDigitos();
+    if (str_starts_with($n, '55')) {
+        $n = substr($n, 2);
+    }
+    if (strlen($n) === 11) {
+        return sprintf('(%s) %s %s-%s', substr($n, 0, 2), $n[2], substr($n, 3, 4), substr($n, 7));
+    }
+    if (strlen($n) === 10) {
+        return sprintf('(%s) %s-%s', substr($n, 0, 2), substr($n, 2, 4), substr($n, 6));
+    }
+    return msWhatsappDigitos();
+}
+
+/** Brazilian phone typed by a client, as digits with country code, or '' if it cannot be used. */
+function msTelefoneWhatsapp(string $telefone): string
+{
+    $n = preg_replace('/\D+/', '', $telefone) ?? '';
+    if (strlen($n) === 10 || strlen($n) === 11) {
+        return '55' . $n;
+    }
+    if (strlen($n) >= 12 && str_starts_with($n, '55')) {
+        return $n;
+    }
+    return '';
 }

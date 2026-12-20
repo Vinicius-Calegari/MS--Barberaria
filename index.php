@@ -23,7 +23,7 @@ siteHeader();
     <div class="wrap hero__grid">
       <div>
         <h1>Corte, barba e cor do seu jeito.</h1>
-        <p class="hero__lead">Hora marcada, de terça a sábado, das 9h às 19h, na <?= msEscape($cfg['endereco']) ?>, em <?= msEscape($cfg['cidade']) ?>.</p>
+        <p class="hero__lead">Hora marcada, de <?= msEscape(msDiasTexto()) ?>, das <?= msEscape(msHorarioTexto()) ?>, na <?= msEscape($cfg['endereco']) ?>, em <?= msEscape($cfg['cidade']) ?>.</p>
 
         <div class="today" data-today data-target="<?= siteE($agendar) ?>" aria-live="polite">
           <div class="today__title"><h2 data-today-title>Consultando os horários…</h2><span data-today-when></span></div>
@@ -33,7 +33,7 @@ siteHeader();
 
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px">
           <a class="btn btn--red" href="<?= siteE($agendar) ?>">Marcar horário</a>
-          <a class="btn" href="https://wa.me/5531995262066" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Chamar no WhatsApp</a>
+          <a class="btn" href="<?= msEscape(msWhatsappLink()) ?>" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Chamar no WhatsApp</a>
         </div>
       </div>
 
@@ -97,9 +97,9 @@ siteHeader();
     <div class="wrap">
       <div class="section__head"><h2>Como chegar e falar com a gente</h2></div>
       <div class="contact">
-        <a class="contact__wa" href="https://wa.me/5531995262066" target="_blank" rel="noopener">
+        <a class="contact__wa" href="<?= msEscape(msWhatsappLink()) ?>" target="_blank" rel="noopener">
           <h3><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> WhatsApp</h3>
-          <p>(31) 9 9526-2066</p>
+          <p><?= msEscape(msWhatsappFormatado()) ?></p>
         </a>
         <div>
           <h3><i class="fa-solid fa-location-dot" aria-hidden="true"></i> Endereço</h3>
@@ -108,7 +108,7 @@ siteHeader();
         </div>
         <div>
           <h3><i class="fa-regular fa-clock" aria-hidden="true"></i> Horário</h3>
-          <p>Terça a sábado<br>9h às 19h</p>
+          <p><?= msEscape(ucfirst(msDiasTexto())) ?><br><?= msEscape(msHorarioTexto()) ?></p>
         </div>
       </div>
       <iframe class="map" title="Mapa: <?= msEscape(msEnderecoLinha()) ?>" src="<?= msEscape(msMapaEmbed()) ?>" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>

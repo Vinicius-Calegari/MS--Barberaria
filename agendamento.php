@@ -38,12 +38,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (!isset($servicos[$servico])) {
         $erro = 'Selecione um serviço válido.';
-    } elseif (!$formatoValido || $hora < 9 || $hora >= 19 || $minuto !== 0) {
+    } elseif (!$formatoValido) {
         $erro = 'Selecione uma data e um horário válidos.';
     } elseif ($date <= $agora) {
         $erro = 'Escolha um horário futuro.';
-    } elseif (msSlotBlocked($pdo, $data, $horario)) {
-        $erro = 'A barbearia não atende nesse horário. Escolha outro.';
     } else {
         $dataSql = $date->format('Y-m-d H:i:s');
         $uid = (int) $_SESSION['usuario']['id'];
@@ -53,6 +51,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $custoCoins = $servicos[$servico]['bc_custo'] ?? null;
         try {
             $pdo->beginTransaction();
+            // Serialize bookings of the same day, then re-check the time: opening hours,
+            // blocks, and overlap with other bookings (each service has its own duration).
+            $pdo->prepare('INSERT INTO ms_dia_lock (data, v) VALUES (?, 1) ON DUPLICATE KEY UPDATE v = v + 1')->execute([$data]);
+            $estadoHorario = null;
+            foreach (msHorariosDoDia($pdo, $data, $servico, $agora, $tz) as $h) {
+                if ($h['horario'] === $horario) { $estadoHorario = $h['estado']; break; }
+            }
+            if ($estadoHorario === null) {
+                throw new DomainException('Selecione uma data e um horário válidos.');
+            } elseif ($estadoHorario === 'fechado') {
+                throw new DomainException('A barbearia não atende nesse horário. Escolha outro.');
+            } elseif ($estadoHorario === 'ocupado') {
+                throw new DomainException('Esse horário acabou de ser reservado ou não cabe antes do próximo cliente. Escolha outro.');
+            } elseif ($estadoHorario === 'passou') {
+                throw new DomainException('Escolha um horário futuro.');
+            }
             $cupomId = null;
             $desconto = 0.0;
             $bcPago = 0;

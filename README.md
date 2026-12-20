@@ -103,6 +103,15 @@ As fotos ficam no banco (`ms_imagens`) e são servidas por `imagem.php`. O naveg
 
 No painel, **Bloquear horários** (`admin/bloqueios.php`) fecha um dia inteiro ou só parte dele (por exemplo, sexta a partir das 18h). Os horários bloqueados aparecem como indisponíveis no agendamento e somem de "hoje ainda tem horário"; o envio direto do formulário também é recusado. Se alguém já tinha marcado no horário bloqueado, a tela avisa e mostra o contato para a barbearia avisar o cliente. Os bloqueios ficam na tabela `ms_bloqueios`, criada sozinha no deploy.
 
+
+## Funcionamento, duração, lembretes e sistema
+
+- **Funcionamento** (`admin/funcionamento.php`): dias da semana, horário de abrir e fechar, intervalo entre horários (30 min ou 1 h) e o WhatsApp do site. O texto da página inicial, os botões de WhatsApp e a agenda usam esses valores (tabela `ms_config`). Dias fechados ficam indisponíveis para agendar.
+- **Duração**: cada serviço ocupa o tempo cadastrado em *Serviços e preços*. Um horário só aparece livre se o serviço cabe antes do próximo cliente, de um bloqueio e do fechamento. O agendamento confere de novo dentro de uma transação, travando o dia (`ms_dia_lock`), para duas pessoas não reservarem horários que se sobrepõem. Reabrir um agendamento cancelado também confere se o horário continua livre.
+- **Lembretes** (`admin/lembretes.php`): lista os horários de hoje, amanhã ou dos próximos 7 dias, e o botão abre o WhatsApp do cliente com a mensagem pronta. Fica registrado quando o lembrete foi enviado (`agendamentos.lembrete_em`).
+- **Sistema** (`admin/sistema.php`): saúde do banco, se o vigia está funcionando e download de planilhas (CSV) de clientes, agendamentos e pedidos. Os downloads exigem login de admin e token CSRF, e a planilha de clientes não tem senhas.
+- **Site acordado**: `.github/workflows/keep-alive.yml` visita `/health.php` a cada 5 minutos para o plano gratuito do Render não dormir. O `health.php` guarda o horário da última visita, que a tela *Sistema* mostra.
+
 ## Comparecimento
 
 O status operacional da reserva e o comparecimento são campos diferentes:
@@ -194,7 +203,6 @@ database/
 
 agendamento.php
 horarios.php          # JSON de horários livres (?proximo=1 ou ?data=AAAA-MM-DD)
-buscar-horarios.php
 cancelar_agendamento.php
 index.php
 login.php

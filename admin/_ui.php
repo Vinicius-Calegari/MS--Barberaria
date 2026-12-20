@@ -6,7 +6,9 @@ function adminSidebar(string $active): void {
  $links=[
   ['index.php','Dashboard','fa-chart-pie','dashboard'],
   ['index.php#agenda','Agendamentos','fa-calendar-days','agenda'],
+  ['lembretes.php','Lembretes','fa-bell','lembretes'],
   ['bloqueios.php','Bloquear horários','fa-calendar-xmark','bloqueios'],
+  ['funcionamento.php','Funcionamento','fa-clock','funcionamento'],
   ['servicos.php','Serviços e preços','fa-scissors','servicos'],
   ['produtos.php','Produtos e estoque','fa-shirt','produtos'],
   ['vendas.php','Pedidos e vendas','fa-bag-shopping','vendas'],
@@ -15,6 +17,7 @@ function adminSidebar(string $active): void {
   ['site.php','Fotos e endereço','fa-image','site'],
   ['financeiro.php','Financeiro','fa-chart-line','financeiro'],
   ['index.php#clientes','Clientes','fa-users','clientes'],
+  ['sistema.php','Sistema','fa-server','sistema'],
  ];
  echo '<aside class="admin-sidebar"><a class="admin-brand" href="index.php"><span class="ms-emblem"><img src="../img/Logo.png" alt="Símbolo do leão MS"></span><div><strong>MS STUDIO</strong><div class="muted" style="font-size:.7rem">Painel de gestão</div></div></a>';
  echo '<div class="admin-sidebar-label">MENU PRINCIPAL</div><nav class="admin-nav" aria-label="Menu administrativo">';

@@ -45,3 +45,19 @@
 .check-ms input { width: 18px; height: 18px; accent-color: #c8102e; }
 .block-client { margin: 2px 0; font-size: 0.82rem; line-height: 1.6; }
 .block-client .status { margin-right: 4px; }
+
+/* Funcionamento, lembretes e sistema */
+.days-pick { display: flex; flex-wrap: wrap; gap: 8px; }
+.day-chip { position: relative; cursor: pointer; }
+.day-chip input { position: absolute; opacity: 0; inset: 0; }
+.day-chip span { display: inline-flex; align-items: center; min-height: 42px; padding: 0 18px; border: 1px solid var(--line); border-radius: 999px; font-weight: 700; font-size: 0.86rem; color: #aaa6a1; transition: background 0.15s, color 0.15s; }
+.day-chip input:checked + span { background: #c8102e; border-color: #c8102e; color: #fff; }
+.day-chip input:focus-visible + span { outline: 2px solid #fff; outline-offset: 2px; }
+.tabs-ms { display: flex; flex-wrap: wrap; gap: 8px; }
+.stat-card strong.ok { color: #46c27a; font-size: 1.25rem; }
+.stat-card strong.warn { color: #e8a63c; font-size: 1.25rem; }
+.sys-list { margin: 14px 0 0; padding-left: 18px; font-size: 0.86rem; line-height: 1.7; color: #aaa6a1; }
+.sys-list code { font-size: 0.8rem; color: #fff; }
+.backup-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+.backup-card { display: grid; gap: 8px; align-content: start; padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: #0d0d0f; font-size: 0.86rem; }
+.backup-card i { color: #c8102e; font-size: 1.2rem; }

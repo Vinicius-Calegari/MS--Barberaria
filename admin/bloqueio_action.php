@@ -22,11 +22,11 @@ try {
         if ($dia < new DateTimeImmutable('today', $tz)) msRedirect($volta, 'erro', 'Escolha hoje ou uma data futura.');
 
         if (isset($_POST['dia_todo'])) {
-            [$ini, $fim] = [MS_ABRE, MS_FECHA];
+            [$ini, $fim] = [msAbre(), msFecha()];
         } else {
             $ini = filter_var($_POST['hora_inicio'] ?? null, FILTER_VALIDATE_INT);
             $fim = filter_var($_POST['hora_fim'] ?? null, FILTER_VALIDATE_INT);
-            if ($ini === false || $fim === false || $ini < MS_ABRE || $fim > MS_FECHA || $fim <= $ini) {
+            if ($ini === false || $fim === false || $ini < msAbre() || $fim > msFecha() || $fim <= $ini) {
                 msRedirect($volta, 'erro', 'O horário final precisa ser depois do inicial.');
             }
         }
@@ -35,9 +35,7 @@ try {
         $pdo->prepare('INSERT INTO ms_bloqueios (data, hora_inicio, hora_fim, motivo) VALUES (?, ?, ?, ?)')
             ->execute([$data, $ini, $fim, $motivo]);
 
-        $st = $pdo->prepare("SELECT COUNT(*) FROM agendamentos WHERE DATE(data_agendamento) = ? AND HOUR(data_agendamento) >= ? AND HOUR(data_agendamento) < ? AND status <> 'cancelado'");
-        $st->execute([$data, $ini, $fim]);
-        $marcados = (int) $st->fetchColumn();
+        $marcados = count(msClientesNoIntervalo($pdo, $data, $ini, $fim));
 
         $msg = 'Horários bloqueados: ' . $dia->format('d/m') . ', ' . mb_strtolower(msBlockLabel($ini, $fim)) . '.';
         if ($marcados > 0) {

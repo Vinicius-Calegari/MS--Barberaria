@@ -18,7 +18,10 @@
     menuBtn.setAttribute('aria-label', open ? 'Fechar menu' : 'Abrir menu');
   });
 
-  const hour = (hhmm) => `${Number(hhmm.slice(0, 2))}h`;
+  const hour = (hhmm) => {
+    const [h, m] = hhmm.split(':').map(Number);
+    return m ? `${h}h${String(m).padStart(2, '0')}` : `${h}h`;
+  };
   const dayLabel = (iso) => {
     const [y, m, d] = iso.split('-').map(Number);
     return new Date(y, m - 1, d).toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' });
@@ -72,13 +75,14 @@
 
     const load = async (preselect) => {
       const day = dateInput.value;
+      const servico = booking.querySelector('input[name=servico]:checked')?.value || '';
       if (!day) {
         box.innerHTML = '<p class="muted">Escolha a data para ver os horários.</p>';
         return;
       }
       box.innerHTML = '<p class="muted">Consultando…</p>';
       try {
-        const r = await fetch(`horarios.php?data=${encodeURIComponent(day)}`, { headers: { Accept: 'application/json' } });
+        const r = await fetch(`horarios.php?data=${encodeURIComponent(day)}&servico=${encodeURIComponent(servico)}`, { headers: { Accept: 'application/json' } });
         const info = await r.json();
         if (!r.ok || info.erro) {
           box.innerHTML = `<p class="muted">${info.erro || 'Não foi possível consultar os horários.'}</p>`;
@@ -89,7 +93,7 @@
           const closed = info.horarios.every((h) => h.estado === 'fechado');
           box.innerHTML = closed
             ? '<p class="muted">A barbearia não vai atender nesse dia. Escolha outra data.</p>'
-            : '<p class="muted">Nenhum horário livre nesse dia. Tente outra data.</p>';
+            : '<p class="muted">Nenhum horário livre nesse dia para esse serviço. Tente outra data ou outro serviço.</p>';
           return;
         }
         box.innerHTML = `<div class="slots">${info.horarios
@@ -107,6 +111,12 @@
     };
 
     dateInput.addEventListener('change', () => load(null));
+    // A longer service needs more free time in a row, so the times depend on the service.
+    booking.querySelectorAll('input[name=servico]').forEach((radio) => {
+      radio.addEventListener('change', () => {
+        if (dateInput.value) load(booking.querySelector('input[name=horario]:checked')?.value || null);
+      });
+    });
     if (wanted) {
       const [day, time] = wanted.split(' ');
       if (day && time && day >= dateInput.min) {

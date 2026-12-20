@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/_auth.php';
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../config/blocks.php';
 require_once __DIR__ . '/../config/loyalty.php';
 
 requireAdmin();
@@ -96,6 +97,17 @@ try {
         $pdo->rollBack();
         header('Location: index.php?erro=' . rawurlencode('Agendamento não encontrado.'));
         exit;
+    }
+    if ($acao === 'reabrir' && $ag['status'] === 'cancelado') {
+        // The time may have been taken by someone else (or overlap a longer service) since the cancel.
+        $quando = new DateTimeImmutable((string) $ag['data_agendamento']);
+        $ini = (int) $quando->format('G') * 60 + (int) $quando->format('i');
+        $fim = $ini + msDuracaoServico($pdo, (string) $ag['servico']);
+        if (msSobrepoe($ini, $fim, msReservasDoDia($pdo, $quando->format('Y-m-d'), (int) $id))) {
+            $pdo->rollBack();
+            header('Location: index.php?erro=' . rawurlencode('Esse horário já foi ocupado por outro cliente, então não dá para reabrir.'));
+            exit;
+        }
     }
     $mensagem = 'Agendamento atualizado.';
     if ($acao === 'cancelar') {
