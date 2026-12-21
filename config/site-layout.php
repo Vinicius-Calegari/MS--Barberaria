@@ -45,7 +45,7 @@ function siteHead(string $title, string $description = '', bool $index = true, a
   }
 })(document.documentElement);
 </script>
-<link rel="stylesheet" href="css/site.css?v=6">
+<link rel="stylesheet" href="css/site.css?v=8">
 <?php foreach ($extraCss as $css): ?><link rel="stylesheet" href="<?= siteE($css) ?>">
 <?php endforeach; ?>
 </head>
@@ -66,17 +66,30 @@ function siteHeader(string $current = ''): void
         <a href="<?= siteE($href) ?>"<?= $current === $key ? ' aria-current="page"' : '' ?>><?= siteE($label) ?></a>
       <?php endforeach; ?>
       <?php if ($logged): ?><a href="agendamento.php"<?= $current === 'agenda' ? ' aria-current="page"' : '' ?>>Minha agenda</a><?php else: ?><a href="login.php"<?= $current === 'entrar' ? ' aria-current="page"' : '' ?>>Entrar</a><?php endif; ?>
+      <?php if ($logged): ?><form class="nav__logout" action="logout.php" method="POST"><?= siteCsrfField() ?><button type="submit"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i> Sair da conta</button></form><?php endif; ?>
     </nav>
     <div class="top__actions">
       <button class="icon-btn" type="button" data-theme-toggle aria-label="Trocar tema claro ou escuro">
         <i class="fa-regular fa-moon theme-light-icon" aria-hidden="true"></i><i class="fa-regular fa-sun theme-dark-icon" aria-hidden="true"></i>
       </button>
+      <?php if ($logged): ?>
+      <form class="top__logout" action="logout.php" method="POST"><?= siteCsrfField() ?><button class="btn btn--small" type="submit" title="Sair da conta" aria-label="Sair da conta"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i><span>Sair</span></button></form>
+      <?php endif; ?>
       <a class="btn btn--red btn--small" href="<?= $logged ? 'agendamento.php' : 'login.php' ?>">Agendar</a>
       <button class="icon-btn menu-btn" type="button" data-menu-toggle aria-controls="menu" aria-expanded="false" aria-label="Abrir menu"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
     </div>
   </div>
 </header>
+<?php if (isset($_GET['saiu']) && !$logged): ?>
+<div class="wrap"><p class="alert alert--ok site-flash" role="status">Você saiu da conta.</p></div>
+<?php endif; ?>
 <?php
+}
+
+/* The logout forms post with the page's CSRF token; every public page loads security.php first. */
+function siteCsrfField(): string
+{
+    return function_exists('csrfField') ? csrfField() : '';
 }
 
 function siteFooter(): void

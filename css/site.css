@@ -100,6 +100,18 @@ p { margin: 0; }
 :root[data-theme="dark"] .theme-dark-icon { display: inline; }
 .menu-btn { display: none; }
 
+/* sign out: a quiet pill in the header on desktop, the last item of the menu on phones */
+.top__logout, .nav__logout { margin: 0; }
+.nav__logout { display: none; }
+.nav__logout button { all: unset; cursor: pointer; font-weight: 600; color: var(--red); }
+.site-flash { margin: 14px 0 0; }
+/* between phone and wide desktop the header is tight: the button keeps only its icon */
+@media (max-width: 1100px) {
+  .top__logout .btn { width: 42px; padding: 0; }
+  .top__logout .btn span { display: none; }
+  .nav { gap: 16px; }
+}
+
 /* ---------- buttons ---------- */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
@@ -354,6 +366,9 @@ body.cart-open { overflow: hidden; }
     background: var(--bg); border-bottom: 1px solid var(--line); padding: 8px 16px 16px;
   }
   .nav.is-open { display: flex; }
+  .top__logout { display: none; }
+  .nav__logout { display: block; padding: 12px 0; }
+  .nav__logout button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
   .nav a { padding: 12px 0; border-bottom: 1px solid var(--line); }
   .top__actions .btn--ghost-hide { display: none; }
   .service { grid-template-columns: 64px minmax(0, 1fr); gap: 4px 14px; }
