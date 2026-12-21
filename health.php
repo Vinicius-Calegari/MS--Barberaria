@@ -16,6 +16,21 @@ try {
     } catch (Throwable $e) {
         error_log('Healthcheck sem registro de visita: ' . $e->getMessage());
     }
+    // The keep-awake watcher visits every few minutes: use it to send the e-mail reminders.
+    // At most once every 4 minutes, so frequent health checks never do extra work.
+    try {
+        $claim = $pdo->prepare("INSERT INTO ms_config (chave, valor) VALUES ('ultimo_lembrete', ?) ON DUPLICATE KEY UPDATE valor = IF(valor < ?, VALUES(valor), valor)");
+        $claim->execute([gmdate('Y-m-d H:i:s'), gmdate('Y-m-d H:i:s', time() - 240)]);
+        if ($claim->rowCount() > 0) {
+            require_once __DIR__ . '/config/booking-mail.php';
+            $n = msBookingSendDueReminders($pdo);
+            if ($n > 0) {
+                error_log('Lembretes por e-mail enviados: ' . $n . '.');
+            }
+        }
+    } catch (Throwable $e) {
+        error_log('Lembretes por e-mail falharam: ' . $e->getMessage());
+    }
     http_response_code(200);
     echo json_encode(['status' => 'ok'], JSON_UNESCAPED_SLASHES);
 } catch (Throwable $e) {

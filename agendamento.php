@@ -7,6 +7,7 @@ require_once __DIR__ . '/config/blocks.php';
 require_once __DIR__ . '/config/security.php';
 require_once __DIR__ . '/config/site-layout.php';
 require_once __DIR__ . '/config/loyalty.php';
+require_once __DIR__ . '/config/booking-mail.php';
 
 startSecureSession();
 if (!isset($_SESSION['usuario']['id'])) {
@@ -23,6 +24,8 @@ $servicoSelecionado = trim((string) ($_GET['servico'] ?? ''));
 if (!isset($servicos[$servicoSelecionado])) { $servicoSelecionado = ''; }
 
 function h(string $value): string { return htmlspecialchars($value, ENT_QUOTES, 'UTF-8'); }
+/** "10h" or "10h30": the minutes are part of the time. */
+function msHora(DateTimeInterface $d): string { return $d->format((int) $d->format('i') === 0 ? 'H\h' : 'H\hi'); }
 
 $pdo = getDBConnection();
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -98,7 +101,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($reaproveitar !== false) {
                 $agendamentoId = (int) $reaproveitar;
                 msCoinsUndoBooking($pdo, $agendamentoId);
-                $upd = $pdo->prepare("UPDATE agendamentos SET usuario_id=?, servico=?, preco_cobrado=?, cupom_id=?, desconto=?, bc_pago=?, status='pendente', comparecimento='aguardando', compareceu_em=NULL, observacoes=NULL WHERE id=?");
+                $upd = $pdo->prepare("UPDATE agendamentos SET usuario_id=?, servico=?, preco_cobrado=?, cupom_id=?, desconto=?, bc_pago=?, status='pendente', comparecimento='aguardando', compareceu_em=NULL, observacoes=NULL, lembrete_em=NULL, email_lembrete_em=NULL WHERE id=?");
                 $upd->execute([$uid, $servico, $precoFinal, $cupomId, $desconto, $bcPago, $agendamentoId]);
             } else {
                 $ins = $pdo->prepare("INSERT INTO agendamentos (usuario_id, servico, barbeiro, data_agendamento, preco_cobrado, cupom_id, desconto, bc_pago, status, comparecimento) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pendente', 'aguardando')");
@@ -106,9 +109,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $agendamentoId = (int) $pdo->lastInsertId();
             }
             if ($bcPago > 0) {
-                msCoinsAdd($pdo, $uid, -$bcPago, 'agendamento', $agendamentoId, $servico . ' em ' . $date->format('d/m \à\s H\h'));
+                msCoinsAdd($pdo, $uid, -$bcPago, 'agendamento', $agendamentoId, $servico . ' em ' . $date->format('d/m') . ' às ' . msHora($date));
+            }
+            if ($date <= $agora->modify('+' . MS_LEMBRETE_HORAS . ' hours')) {
+                // Booked for the next 24 hours: this e-mail already works as the reminder.
+                $pdo->prepare('UPDATE agendamentos SET email_lembrete_em = UTC_TIMESTAMP() WHERE id = ?')->execute([$agendamentoId]);
             }
             $pdo->commit();
+            msBookingNotify($pdo, $agendamentoId, 'recebido');
             $msg = 'Horário reservado. Aguarde a confirmação da barbearia.';
             if ($bcPago > 0) { $msg .= ' Você usou ' . msCoins($bcPago) . '.'; }
             elseif ($desconto > 0) { $msg .= ' Cupom aplicado: R$ ' . number_format($desconto, 2, ',', '.') . ' de desconto.'; }
@@ -146,7 +154,7 @@ siteHeader('agenda');
   <div class="wrap">
     <div class="page__head">
       <h1>Olá, <?= h(explode(' ', (string) $_SESSION['usuario']['nome'])[0]) ?>.</h1>
-      <p><?= $proximo ? 'Seu próximo horário é ' . h((new DateTimeImmutable((string) $proximo['data_agendamento']))->format('d/m \à\s H\h')) . '. Quer marcar outro?' : 'Escolha o serviço, o dia e o horário.' ?></p>
+      <p><?= $proximo ? 'Seu próximo horário é ' . h((new DateTimeImmutable((string) $proximo['data_agendamento']))->format('d/m') . ' às ' . msHora(new DateTimeImmutable((string) $proximo['data_agendamento']))) . '. Quer marcar outro?' : 'Escolha o serviço, o dia e o horário.' ?></p>
     </div>
 
     <?php if ($erro !== ''): ?><div class="alert alert--err" role="alert"><?= h($erro) ?></div><?php endif; ?>
@@ -212,7 +220,7 @@ siteHeader('agenda');
                 <div class="visit__head">
                   <div>
                     <strong><?= h((string) $item['servico']) ?></strong>
-                    <span class="muted"><?= h($quando->format('d/m')) ?> às <?= h($quando->format('H\h')) ?> · <?= (int) $item['bc_pago'] > 0 ? h(msCoins((int) $item['bc_pago'])) : 'R$ ' . number_format((float) $item['preco_cobrado'], 2, ',', '.') . ((float) $item['desconto'] > 0 ? ' com cupom' : '') ?></span>
+                    <span class="muted"><?= h($quando->format('d/m')) ?> às <?= h(msHora($quando)) ?> · <?= (int) $item['bc_pago'] > 0 ? h(msCoins((int) $item['bc_pago'])) : 'R$ ' . number_format((float) $item['preco_cobrado'], 2, ',', '.') . ((float) $item['desconto'] > 0 ? ' com cupom' : '') ?></span>
                   </div>
                   <span class="badge badge--<?= h((string) $item['status']) ?>"><?= h($statusLabel[(string) $item['status']] ?? (string) $item['status']) ?></span>
                 </div>

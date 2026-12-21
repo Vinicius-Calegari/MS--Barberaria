@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/site-config.php';
+require_once __DIR__ . '/mailer.php';
 
 /* Shared head, header and footer of the public pages (site.css / site.js). */
 
@@ -28,6 +29,7 @@ function siteHead(string $title, string $description = '', bool $index = true, a
 <?php if ($description !== ''): ?><meta name="description" content="<?= siteE($description) ?>"><?php endif; ?>
 <?php if (!$index): ?><meta name="robots" content="noindex"><?php endif; ?>
 <meta name="theme-color" content="#f6f5f2">
+<?php siteShareTags($title, $description); ?>
 <link rel="icon" href="img/Logo.ico">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -50,6 +52,67 @@ function siteHead(string $title, string $description = '', bool $index = true, a
 <?php endforeach; ?>
 </head>
 <body>
+<?php
+}
+
+/** Preview when the link is shared (WhatsApp, Instagram, Facebook) and, on the home page, the shop's data for Google. */
+function siteShareTags(string $title, string $description): void
+{
+    $base = msSiteUrl();
+    $path = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH);
+    $url = $base . ($path !== '' ? $path : '/');
+    $image = $base . '/img/og-ms-barbearia.jpg';
+    if ($description === '') {
+        $description = 'Corte e barba com hora marcada em ' . msCidadeUf() . '. Agende pelo site.';
+    }
+    ?>
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:site_name" content="MS Barbearia">
+<meta property="og:title" content="<?= siteE($title) ?>">
+<meta property="og:description" content="<?= siteE($description) ?>">
+<meta property="og:url" content="<?= siteE($url) ?>">
+<meta property="og:image" content="<?= siteE($image) ?>">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Barbeiro cortando o cabelo de um cliente na MS Barbearia">
+<meta name="twitter:card" content="summary_large_image">
+<?php
+    $script = basename((string) ($_SERVER['SCRIPT_NAME'] ?? ''));
+    if ($script !== 'index.php' && $script !== '') {
+        return;
+    }
+    $c = msConfig();
+    $dias = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    $abertos = array_map(fn (int $d): string => $dias[$d], msDiasAbertos());
+    $dados = [
+        '@context' => 'https://schema.org',
+        '@type' => 'HairSalon',
+        'name' => 'MS Barbearia',
+        'url' => $base . '/',
+        'image' => $image,
+        'logo' => $base . '/img/Logo.png',
+        'telephone' => '+' . msWhatsappDigitos(),
+        'priceRange' => 'R$',
+        'address' => array_filter([
+            '@type' => 'PostalAddress',
+            'streetAddress' => $c['endereco'],
+            'addressLocality' => $c['cidade'],
+            'addressRegion' => $c['uf'],
+            'postalCode' => $c['cep'],
+            'addressCountry' => 'BR',
+        ], fn ($v) => $v !== ''),
+    ];
+    if ($abertos) {
+        $dados['openingHoursSpecification'] = [[
+            '@type' => 'OpeningHoursSpecification',
+            'dayOfWeek' => $abertos,
+            'opens' => sprintf('%02d:00', msAbre()),
+            'closes' => msFecha() >= 24 ? '23:59' : sprintf('%02d:00', msFecha()),
+        ]];
+    }
+    ?>
+<script type="application/ld+json"><?= json_encode($dados, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?></script>
 <?php
 }
 

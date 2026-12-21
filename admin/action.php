@@ -6,6 +6,7 @@ require_once __DIR__ . '/_auth.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../config/blocks.php';
 require_once __DIR__ . '/../config/loyalty.php';
+require_once __DIR__ . '/../config/booking-mail.php';
 
 requireAdmin();
 
@@ -128,6 +129,11 @@ try {
     $stmt = $pdo->prepare("UPDATE agendamentos SET status=?, comparecimento=IF(?='cancelado','aguardando',comparecimento), compareceu_em=IF(?='cancelado',NULL,compareceu_em) WHERE id=?");
     $stmt->execute([$permitidas[$acao], $permitidas[$acao], $permitidas[$acao], $id]);
     $pdo->commit();
+    // Tell the client, only when the status really changed (msBookingNotify skips past times).
+    $tipoEmail = ['confirmar' => 'confirmado', 'cancelar' => 'cancelado'][$acao] ?? null;
+    if ($tipoEmail !== null && $ag['status'] !== $permitidas[$acao] && msBookingNotify($pdo, (int) $id, $tipoEmail)) {
+        $mensagem .= ' O cliente recebeu um e-mail.';
+    }
     header('Location: index.php?sucesso=' . rawurlencode($mensagem));
     exit;
 } catch (PDOException $e) {

@@ -8,7 +8,7 @@ declare(strict_types=1);
  * one needs to run SQL by hand. Nothing here drops or rewrites existing data.
  */
 
-const MS_SCHEMA_VERSION = 8;
+const MS_SCHEMA_VERSION = 9;
 
 function msSchemaColumnExists(PDO $pdo, string $table, string $column): bool
 {
@@ -58,6 +58,7 @@ function msEnsureSchema(PDO $pdo): void
         msUpgradeSchemaTo6($pdo);
         msUpgradeSchemaTo7($pdo);
         msUpgradeSchemaTo8($pdo);
+        msUpgradeSchemaTo9($pdo);
         $pdo->exec('CREATE TABLE IF NOT EXISTS ms_schema_versao (versao INT NOT NULL PRIMARY KEY) ENGINE=InnoDB');
         $pdo->exec('INSERT IGNORE INTO ms_schema_versao (versao) VALUES (' . MS_SCHEMA_VERSION . ')');
     } catch (Throwable $e) {
@@ -192,4 +193,10 @@ function msUpgradeSchemaTo8(PDO $pdo): void
         INDEX idx_senha_resets_usuario (usuario_id, criado_em),
         INDEX idx_senha_resets_ip (ip, criado_em)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+}
+
+function msUpgradeSchemaTo9(PDO $pdo): void
+{
+    // When the automatic e-mail reminder went out (the WhatsApp one in the admin is lembrete_em).
+    msSchemaAddColumn($pdo, 'agendamentos', 'email_lembrete_em', 'DATETIME NULL');
 }
