@@ -15,7 +15,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 requireValidCsrf();
 
 $nome = trim((string) ($_POST['nome'] ?? ''));
-$email = filter_var(trim((string) ($_POST['email'] ?? '')), FILTER_VALIDATE_EMAIL);
+$email = filter_var(mb_strtolower(trim((string) ($_POST['email'] ?? ''))), FILTER_VALIDATE_EMAIL);
 $telefone = trim((string) ($_POST['telefone'] ?? ''));
 $senha = (string) ($_POST['senha'] ?? '');
 $confirmarSenha = (string) ($_POST['confirmar_senha'] ?? '');

@@ -24,7 +24,7 @@ usleep(250000);
 
 try {
     $pdo = getDBConnection();
-    $stmt = $pdo->prepare('SELECT id, nome, email, senha FROM usuarios WHERE email = ? LIMIT 1');
+    $stmt = $pdo->prepare('SELECT id, nome, email, senha FROM usuarios WHERE LOWER(email) = LOWER(?) LIMIT 1');
     $stmt->execute([$email]);
     $usuario = $stmt->fetch();
 

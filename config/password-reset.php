@@ -31,19 +31,23 @@ function msResetRequest(PDO $pdo, string $email): void
     $st = $pdo->prepare('SELECT COUNT(*) FROM ms_senha_resets WHERE ip = ? AND criado_em > (NOW() - INTERVAL 1 HOUR)');
     $st->execute([$ip]);
     if ((int) $st->fetchColumn() >= MS_RESET_POR_IP) {
+        error_log('Recuperação de senha: limite de pedidos por IP atingido.');
         return;
     }
 
-    $st = $pdo->prepare('SELECT id, nome, email FROM usuarios WHERE email = ? LIMIT 1');
+    // TiDB compares text case-sensitively: match the e-mail however it was typed at sign-up.
+    $st = $pdo->prepare('SELECT id, nome, email FROM usuarios WHERE LOWER(email) = LOWER(?) LIMIT 1');
     $st->execute([$email]);
     $usuario = $st->fetch();
     if (!$usuario) {
+        error_log('Recuperação de senha: nenhum cadastro com o e-mail ' . msResetMaskEmail($email) . '.');
         return;
     }
 
     $st = $pdo->prepare('SELECT COUNT(*) FROM ms_senha_resets WHERE usuario_id = ? AND criado_em > (NOW() - INTERVAL 15 MINUTE)');
     $st->execute([$usuario['id']]);
     if ((int) $st->fetchColumn() >= MS_RESET_POR_CONTA) {
+        error_log('Recuperação de senha: limite de links por conta atingido (usuário ' . $usuario['id'] . ').');
         return;
     }
 
@@ -53,9 +57,18 @@ function msResetRequest(PDO $pdo, string $email): void
 
     $link = msSiteUrl() . '/redefinir_senha.php?token=' . $token;
     [$html, $text] = msResetEmail((string) $usuario['nome'], $link);
-    if (!msSendMail((string) $usuario['email'], (string) $usuario['nome'], 'Sua nova senha na MS Barbearia', $html, $text)) {
-        error_log('Recuperação de senha: e-mail não enviado para o usuário ' . $usuario['id']);
+    if (msSendMail((string) $usuario['email'], (string) $usuario['nome'], 'Sua nova senha na MS Barbearia', $html, $text)) {
+        error_log('Recuperação de senha: e-mail enviado para o usuário ' . $usuario['id'] . '.');
+    } else {
+        error_log('Recuperação de senha: e-mail não enviado para o usuário ' . $usuario['id'] . '.');
     }
+}
+
+/** "ms***@mailinator.com": enough to recognise the address in the server log without storing it whole. */
+function msResetMaskEmail(string $email): string
+{
+    [$local, $domain] = array_pad(explode('@', $email, 2), 2, '');
+    return mb_substr($local, 0, 2) . '***@' . $domain;
 }
 
 /** The account a token belongs to, if the link is still valid. */
