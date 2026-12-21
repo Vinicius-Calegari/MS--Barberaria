@@ -1,0 +1,18 @@
+name: Manter o site acordado
+
+# O plano gratuito do Render dorme depois de 15 minutos sem visitas.
+# Este vigia visita o site a cada 5 minutos para a primeira pessoa do dia não esperar.
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  visitar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Visitar o health check
+        run: curl --silent --show-error --fail --max-time 90 --retry 2 --retry-delay 10 https://ms-barbearia.onrender.com/health.php
