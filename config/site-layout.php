@@ -16,7 +16,7 @@ function siteLoggedIn(): bool
     return isset($_SESSION['usuario']['id']);
 }
 
-function siteHead(string $title, string $description = '', bool $index = true): void
+function siteHead(string $title, string $description = '', bool $index = true, array $extraCss = []): void
 {
     ?>
 <!doctype html>
@@ -41,6 +41,8 @@ function siteHead(string $title, string $description = '', bool $index = true): 
 })(document.documentElement);
 </script>
 <link rel="stylesheet" href="css/site.css?v=5">
+<?php foreach ($extraCss as $css): ?><link rel="stylesheet" href="<?= siteE($css) ?>">
+<?php endforeach; ?>
 </head>
 <body>
 <?php

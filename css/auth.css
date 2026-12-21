@@ -1,0 +1,205 @@
+/* MS Barbearia: sign in / sign up screen (config/auth-view.php + js/auth.js).
+   The form sits in a frosted-glass card in the middle of the page. Behind it,
+   two giant barber poles cross the screen and keep turning; they spin faster
+   while the form is being sent and the button turns into the same stripes.
+   Loaded after site.css, so it follows the light and dark themes. */
+
+.auth2 {
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --pole-white: #fbfaf7;
+  --pole-ink: #141414;
+  --stripe: 46px;                                  /* width of one coloured stripe */
+  --period: calc(var(--stripe) * 4 * 1.41421356);  /* one red-white-black-white run, measured along the pole */
+  --spin: 9s;
+  --glass: rgba(255, 255, 255, 0.62);
+  --glass-line: rgba(255, 255, 255, 0.75);
+  --glass-shadow: 0 30px 80px -30px rgba(20, 20, 20, 0.45), 0 2px 6px rgba(20, 20, 20, 0.06);
+  --field: rgba(255, 255, 255, 0.78);
+  position: relative; isolation: isolate; overflow: hidden;
+  display: grid; place-items: center;
+  min-height: calc(100svh - 69px);
+  padding: clamp(28px, 7vh, 72px) 16px;
+  background:
+    radial-gradient(ellipse at 50% 45%, transparent 40%, color-mix(in srgb, var(--ink) 10%, transparent) 100%),
+    var(--bg);
+}
+:root[data-theme="dark"] .auth2 {
+  --glass: rgba(24, 24, 24, 0.58);
+  --glass-line: rgba(255, 255, 255, 0.12);
+  --glass-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(0, 0, 0, 0.4);
+  --field: rgba(15, 15, 15, 0.55);
+}
+.js-poles .pole__turn { animation: none; }
+
+/* ---------- barber poles ---------- */
+.auth2__bg { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.pole {
+  position: absolute; left: 50%; top: 50%;
+  width: 180vmax; height: var(--h);
+  margin: calc(var(--h) / -2) 0 0 -90vmax;
+  rotate: var(--tilt);
+  border-radius: calc(var(--h) / 2);
+  overflow: hidden;
+  box-shadow: 0 40px 70px -30px rgba(0, 0, 0, 0.45);
+}
+.pole--near { --h: clamp(150px, 24vmin, 250px); --tilt: -17deg; }
+.pole--far  { --h: clamp(80px, 12vmin, 130px); --tilt: 21deg; filter: blur(5px); opacity: 0.55; translate: 0 -18vh; }
+.pole--far .pole__turn { animation-duration: calc(var(--spin) * 1.7); animation-direction: reverse; }
+/* the stripes slide along the pole; one period of travel looks like one full turn */
+.pole__turn {
+  position: absolute; top: 0; bottom: 0; left: 0; width: calc(100% + var(--period));
+  background: repeating-linear-gradient(-45deg,
+    var(--red) 0 var(--stripe), var(--pole-white) var(--stripe) calc(var(--stripe) * 2),
+    var(--pole-ink) calc(var(--stripe) * 2) calc(var(--stripe) * 3), var(--pole-white) calc(var(--stripe) * 3) calc(var(--stripe) * 4));
+  animation: poleTurn var(--spin) linear infinite;
+  will-change: transform;
+}
+@keyframes poleTurn { to { transform: translateX(calc(var(--period) * -1)); } }
+/* light and shade across the width, so the band reads as a glass cylinder */
+.pole::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit;
+  background: linear-gradient(to bottom,
+    rgba(0, 0, 0, 0.5) 0%, rgba(0, 0, 0, 0.12) 16%, rgba(255, 255, 255, 0.5) 30%, rgba(255, 255, 255, 0.08) 42%,
+    transparent 58%, rgba(0, 0, 0, 0.18) 78%, rgba(0, 0, 0, 0.55) 100%);
+}
+
+/* ---------- the glass card ---------- */
+.auth2__side { width: min(440px, 100%); }
+.auth2__form {
+  position: relative; width: 100%; scroll-margin-top: 84px;
+  padding: 30px clamp(20px, 5vw, 34px) 28px;
+  border-radius: 24px;
+  background: var(--glass);
+  border: 1px solid var(--glass-line);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), var(--glass-shadow);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+}
+.auth2__form.is-shake { animation: authShake 0.5s var(--ease); }
+@keyframes authShake {
+  0%, 100% { transform: none; }
+  18% { transform: translateX(-10px); }
+  36% { transform: translateX(8px); }
+  54% { transform: translateX(-5px); }
+  72% { transform: translateX(3px); }
+}
+
+/* ---------- Entrar / Criar conta ---------- */
+.auth2__switch {
+  position: relative; display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 30px;
+  border-bottom: 1px solid var(--line);
+}
+.auth2__switch a {
+  padding: 12px 0 13px; text-align: center; text-decoration: none;
+  font-weight: 700; color: var(--ink-2); transition: color 0.2s;
+}
+.auth2__switch a:hover { color: var(--ink); }
+.auth2__switch a[aria-selected="true"] { color: var(--ink); }
+.auth2__switch-line {
+  position: absolute; left: 0; bottom: -1px; width: 50%; height: 3px; background: var(--red);
+  transition: translate 0.45s var(--ease);
+}
+.auth2[data-mode="cadastro"] .auth2__switch-line { translate: 100% 0; }
+
+.auth2__viewport { overflow: hidden; transition: height 0.5s var(--ease); }
+.auth2__track { display: flex; align-items: flex-start; width: 200%; transition: translate 0.55s var(--ease); }
+.auth2[data-mode="cadastro"] .auth2__track { translate: -50% 0; }
+.auth2__panel { width: 50%; padding: 3px; transition: opacity 0.35s ease; }
+.auth2__panel[inert] { opacity: 0; }
+.auth2__panel h2 { font-size: clamp(2.1rem, 3.6vw, 2.75rem); }
+.auth2__lead { margin: 8px 0 26px; max-width: 42ch; color: var(--ink-2); }
+.auth2__alert {
+  margin: -8px 0 18px; padding: 10px 14px; border-left: 3px solid var(--red); border-radius: 0 8px 8px 0;
+  background: var(--err-bg); color: var(--ink); font-weight: 600; font-size: 0.95rem;
+}
+.auth2__alert[hidden] { display: none; }
+
+/* ---------- fields: the label sits in the box and moves up when typing ---------- */
+.float { position: relative; margin-bottom: 14px; }
+.float__input {
+  display: block; width: 100%; height: 56px; padding: 21px 14px 5px;
+  border: 1px solid var(--line); border-radius: 10px;
+  background: var(--field); font-size: 1rem; color: var(--ink);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.float__input:hover { border-color: color-mix(in srgb, var(--ink) 35%, var(--line)); }
+.float__input::placeholder { color: transparent; }
+.float__input:focus::placeholder { color: var(--ink-2); opacity: 0.7; }
+.float__input:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.float__input:focus-visible { box-shadow: 0 0 0 1px var(--ink), 0 0 0 4px color-mix(in srgb, var(--focus) 35%, transparent); }
+.float__label {
+  position: absolute; left: 15px; top: 16px; max-width: calc(100% - 28px);
+  line-height: 1.5; color: var(--ink-2); pointer-events: none;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  transform-origin: 0 0; transition: transform 0.2s var(--ease), color 0.2s;
+}
+.float__input:focus + .float__label,
+.float__input:not(:placeholder-shown) + .float__label,
+.float__input:-webkit-autofill + .float__label { transform: translateY(-9px) scale(0.78); font-weight: 600; color: var(--ink); }
+.float--pass .float__input { padding-right: 52px; }
+.float__peek {
+  position: absolute; right: 6px; top: 8px; width: 40px; height: 40px; display: grid; place-items: center;
+  border: 0; border-radius: 8px; background: transparent; color: var(--ink-2); cursor: pointer;
+}
+.float__peek:hover { color: var(--ink); background: var(--surface-2); }
+.float__msg { display: block; padding: 6px 2px 0; font-size: 0.88rem; font-weight: 600; color: var(--red); }
+.float__msg:empty { display: none; }
+.float.is-invalid .float__input { border-color: var(--red); box-shadow: 0 0 0 1px var(--red); }
+
+.auth2__two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+.auth2__checks { display: grid; gap: 4px; margin: 0 0 10px; padding: 0 2px; list-style: none; font-size: 0.9rem; color: var(--ink-2); }
+.auth2__checks li { display: flex; align-items: center; gap: 8px; transition: color 0.2s; }
+.auth2__checks i { position: relative; width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid currentColor; transition: background-color 0.2s, border-color 0.2s; }
+.auth2__checks i::after {
+  content: ""; position: absolute; left: 3.5px; top: 1px; width: 3.5px; height: 7px;
+  border: solid var(--bg); border-width: 0 2px 2px 0; transform: rotate(45deg); opacity: 0;
+}
+.auth2__checks .is-ok { color: var(--ok); }
+.auth2__checks .is-ok i { background: var(--ok); border-color: var(--ok); }
+.auth2__checks .is-ok i::after { opacity: 1; }
+
+/* ---------- button: while sending, it turns like a barber pole ---------- */
+.auth2__submit {
+  position: relative; display: grid; place-items: center;
+  width: 100%; height: 54px; margin-top: 12px; overflow: hidden;
+  border: 0; border-radius: 10px; background: var(--red); color: var(--on-red);
+  font-weight: 800; font-size: 1.02rem; cursor: pointer;
+  transition: background-color 0.2s;
+}
+.auth2__submit:hover { background: var(--red-2); }
+.auth2__submit:active { translate: 0 1px; }
+.auth2__submit > span { grid-area: 1 / 1; display: inline-flex; align-items: center; gap: 8px; transition: opacity 0.15s; }
+.auth2__submit-done { opacity: 0; }
+.auth2__submit-done svg { width: 22px; height: 22px; }
+.auth2__submit.is-loading, .auth2__submit.is-done { pointer-events: none; }
+.auth2__submit.is-loading {
+  background: linear-gradient(45deg, var(--red) 25%, var(--pole-white) 25% 50%, var(--red) 50% 75%, var(--pole-white) 75%) 0 0 / 40px 40px;
+  box-shadow: inset 0 0 0 2px var(--red);
+  animation: pole 0.7s linear infinite;
+}
+.auth2__submit.is-loading .auth2__submit-label { opacity: 0; }
+@keyframes pole { to { background-position: 40px 0; } }
+.auth2__submit.is-done { background: var(--ok); color: var(--bg); }
+.auth2__submit.is-done .auth2__submit-label { opacity: 0; }
+.auth2__submit.is-done .auth2__submit-done { opacity: 1; }
+
+.auth2__alt { margin: 22px 0 0; color: var(--ink-2); }
+
+/* ---------- small screens ---------- */
+@media (max-width: 560px) {
+  .auth2 { place-items: start center; padding-top: 28px; }
+  .pole--near { --h: 130px; --tilt: -28deg; translate: 0 30vh; }
+  .pole--far { --h: 70px; --tilt: 24deg; translate: 0 -24vh; }
+  .auth2__form { border-radius: 20px; }
+}
+@media (max-width: 420px) {
+  .auth2__two { grid-template-columns: 1fr; }
+}
+
+/* ---------- reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .auth2__track, .auth2__viewport, .auth2__switch-line, .auth2__panel { transition-duration: 0.01s; }
+  .pole__turn { animation: none; }
+  .auth2__submit.is-loading { animation-duration: 2.4s; }
+  .auth2__form.is-shake { animation: none; }
+}

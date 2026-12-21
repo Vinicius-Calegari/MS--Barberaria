@@ -15,7 +15,7 @@ $email = filter_var(trim($_POST['email'] ?? ''), FILTER_VALIDATE_EMAIL);
 $senha = $_POST['senha'] ?? '';
 
 if (!$email || $senha === '') {
-    header('Location: login.php?erro=Credenciais inválidas');
+    header('Location: login.php?erro=' . rawurlencode('E-mail ou senha não conferem.'));
     exit;
 }
 
@@ -29,7 +29,7 @@ try {
     $usuario = $stmt->fetch();
 
     if (!$usuario || !password_verify($senha, $usuario['senha'])) {
-        header('Location: login.php?erro=Credenciais inválidas');
+        header('Location: login.php?erro=' . rawurlencode('E-mail ou senha não conferem.'));
         exit;
     }
 
@@ -45,6 +45,6 @@ try {
     exit;
 } catch (PDOException $e) {
     error_log('Falha no login: ' . $e->getMessage());
-    header('Location: login.php?erro=Erro no servidor');
+    header('Location: login.php?erro=' . rawurlencode('Não conseguimos entrar agora. Tente de novo em instantes.'));
     exit;
 }
