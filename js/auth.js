@@ -1,8 +1,9 @@
-/* MS Barbearia: sign in / sign up screen.
-   Slides between the two panels without reloading, turns the barber poles in
-   the background, validates inline and submits with fetch so the button can
-   show sending → done (or shake on error). Without this script both forms
-   still post normally. */
+/* MS Barbearia: account screens (sign in / sign up, forgot password, new password).
+   Turns the barber poles in the background, validates inline and shows the
+   button states. On the sign in / sign up screen it also slides between the
+   two panels without reloading and submits with fetch, so the button can show
+   sending → done (or shake on error). Forms marked data-plain post normally
+   after the checks. Without this script every form still posts as usual. */
 (() => {
   const root = document.querySelector('[data-auth]');
   if (!root) return;
@@ -13,13 +14,18 @@
   const finePointer = window.matchMedia('(pointer: fine)').matches;
 
   const card = $('[data-card]');
-  const viewport = $('[data-viewport]');
+  const viewport = $('[data-viewport]'); // only on the sign in / sign up screen
   const status = $('[data-status]');
   const panels = { login: $('[data-panel="login"]'), cadastro: $('[data-panel="cadastro"]') };
   const titles = { login: 'Entrar | MS Barbearia', cadastro: 'Criar conta | MS Barbearia' };
 
   let mode = root.dataset.mode === 'cadastro' ? 'cadastro' : 'login';
   let busy = false;
+
+  const activePanel = () => (viewport ? panels[mode] : card);
+  const panelOf = (el) => el.closest('[data-panel]') || card;
+  const firstField = (panel) => panel.querySelector('.float__input');
+  const errorBox = (panel) => panel.querySelector('.auth2__alert:not(.auth2__alert--ok)');
 
   // brings the card back into view when a message shows up above the fold
   const showCard = () => {
@@ -60,25 +66,13 @@
     else pole.target = 1;
   };
 
-  /* ---------- panel height + switching ---------- */
+  /* ---------- panel height + switching (sign in / sign up only) ---------- */
   const fit = () => {
-    viewport.style.height = `${panels[mode].offsetHeight}px`;
+    if (viewport) viewport.style.height = `${panels[mode].offsetHeight}px`;
   };
-  const prevTransition = viewport.style.transition;
-  viewport.style.transition = 'none';
-  fit();
-  void viewport.offsetHeight;
-  viewport.style.transition = prevTransition;
-  if ('ResizeObserver' in window) {
-    const ro = new ResizeObserver(fit);
-    Object.values(panels).forEach((p) => ro.observe(p));
-  }
-  window.addEventListener('resize', fit);
-
-  const firstField = (panel) => panel.querySelector('.float__input');
 
   const setMode = (next) => {
-    if (next === mode || busy) return;
+    if (!viewport || next === mode || busy) return;
     mode = next;
     root.dataset.mode = mode;
     $$('.auth2__switch [role="tab"]').forEach((tab) => {
@@ -98,19 +92,32 @@
     if (finePointer) setTimeout(() => firstField(panels[mode])?.focus({ preventScroll: true }), reduce.matches ? 0 : 420);
   };
 
-  $$('[data-go]').forEach((link) => {
-    link.addEventListener('click', (e) => {
-      e.preventDefault();
-      setMode(link.dataset.go);
+  if (viewport) {
+    const prevTransition = viewport.style.transition;
+    viewport.style.transition = 'none';
+    fit();
+    void viewport.offsetHeight;
+    viewport.style.transition = prevTransition;
+    if ('ResizeObserver' in window) {
+      const ro = new ResizeObserver(fit);
+      Object.values(panels).forEach((p) => ro.observe(p));
+    }
+    window.addEventListener('resize', fit);
+
+    $$('[data-go]').forEach((link) => {
+      link.addEventListener('click', (e) => {
+        e.preventDefault();
+        setMode(link.dataset.go);
+      });
     });
-  });
-  $('.auth2__switch').addEventListener('keydown', (e) => {
-    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-    e.preventDefault();
-    setMode(mode === 'login' ? 'cadastro' : 'login');
-    $(`#tab-${mode}`).focus();
-  });
-  $$('.auth2__switch [role="tab"]').forEach((tab) => { tab.tabIndex = tab.dataset.go === mode ? 0 : -1; });
+    $('.auth2__switch').addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      setMode(mode === 'login' ? 'cadastro' : 'login');
+      $(`#tab-${mode}`).focus();
+    });
+    $$('.auth2__switch [role="tab"]').forEach((tab) => { tab.tabIndex = tab.dataset.go === mode ? 0 : -1; });
+  }
 
   /* ---------- fields ---------- */
   const fieldOf = (input) => input.closest('.float');
@@ -124,15 +131,16 @@
   };
 
   const tel = $('#cad-telefone');
-  const pass1 = $('#cad-senha');
-  const pass2 = $('#cad-confirmar');
   const nameInput = $('#cad-nome');
+  const pass1 = $('[data-pass="new"]');
+  const pass2 = $('[data-pass="repeat"]');
 
   const checkPasswords = () => {
+    if (!pass1 || !pass2) return false;
     const len = pass1.value.length >= 8;
     const match = len && pass1.value === pass2.value;
-    $('[data-check="len"]').classList.toggle('is-ok', len);
-    $('[data-check="match"]').classList.toggle('is-ok', match);
+    $('[data-check="len"]')?.classList.toggle('is-ok', len);
+    $('[data-check="match"]')?.classList.toggle('is-ok', match);
     return match;
   };
 
@@ -143,7 +151,7 @@
       const ok = input.value.trim().startsWith('+') ? /^\+[0-9()\-\s]{7,19}$/.test(input.value.trim()) : digits >= 10 && digits <= 11;
       if (!ok) input.setCustomValidity('Confira o WhatsApp com DDD, tipo (31) 99999-9999.');
     }
-    if (input === pass2 && input.value !== '' && input.value !== pass1.value) input.setCustomValidity('As senhas não estão iguais.');
+    if (pass1 && input === pass2 && input.value !== '' && input.value !== pass1.value) input.setCustomValidity('As senhas não estão iguais.');
     if (input === pass1 && input.value !== '' && input.value.length < 8) input.setCustomValidity('Use pelo menos 8 caracteres.');
     const v = input.validity;
     if (v.valueMissing) {
@@ -172,7 +180,7 @@
   $$('.float__input').forEach((input) => {
     input.addEventListener('blur', () => {
       // a field the person already touched gets checked as they leave it
-      if (input.value !== '' && input.closest('[data-panel]') === panels[mode]) {
+      if (input.value !== '' && panelOf(input) === activePanel()) {
         const text = problem(input);
         showFieldError(input, text);
         fieldOf(input).classList.toggle('is-valid', !text);
@@ -181,14 +189,14 @@
     input.addEventListener('input', () => {
       if (fieldOf(input).classList.contains('is-invalid')) showFieldError(input, '');
       fieldOf(input).classList.remove('is-valid');
-      const alert = input.closest('[data-panel]').querySelector('.auth2__alert');
-      if (!alert.hidden) alert.hidden = true;
+      const alert = errorBox(panelOf(input));
+      if (alert && !alert.hidden) alert.hidden = true;
       nudge(0.8);
     });
   });
 
   // phone mask: (31) 99999-9999, unless an international number starting with +
-  tel.addEventListener('input', () => {
+  tel?.addEventListener('input', () => {
     if (tel.value.trim().startsWith('+')) return;
     const d = tel.value.replace(/\D/g, '').slice(0, 11);
     let out = d;
@@ -197,7 +205,7 @@
     tel.value = out;
   });
 
-  [pass1, pass2].forEach((input) => input.addEventListener('input', checkPasswords));
+  [pass1, pass2].forEach((input) => input?.addEventListener('input', checkPasswords));
 
   // show / hide password
   $$('[data-peek]').forEach((btn) => {
@@ -230,7 +238,7 @@
   };
 
   const showAlert = (panel, text) => {
-    const alert = panel.querySelector('.auth2__alert');
+    const alert = errorBox(panel);
     alert.hidden = false;
     alert.textContent = text;
   };
@@ -240,10 +248,10 @@
     setButton(form, '');
     poleState('error');
     if (text) {
-      showAlert(form.closest('[data-panel]'), text);
+      showAlert(panelOf(form), text);
       showCard();
     }
-    status.textContent = text || 'Confira os campos destacados.';
+    if (status) status.textContent = text || 'Confira os campos destacados.';
     shake();
     if (focusInput) {
       setTimeout(() => {
@@ -256,9 +264,32 @@
   const succeed = (form, url) => {
     setButton(form, 'done');
     poleState('done');
-    status.textContent = form.dataset.form === 'login' ? 'Pronto. Abrindo sua agenda.' : 'Conta criada. Abrindo sua agenda.';
+    if (status) status.textContent = form.dataset.form === 'login' ? 'Pronto. Abrindo sua agenda.' : 'Conta criada. Abrindo sua agenda.';
     setTimeout(() => window.location.assign(url), reduce.matches ? 450 : 900);
   };
+
+  // forgot password / new password: check, show the button state, then post as usual
+  $$('form[data-plain]').forEach((form) => {
+    form.addEventListener('submit', (e) => {
+      if (busy) { e.preventDefault(); return; }
+      const bad = validate(form);
+      if (bad) {
+        e.preventDefault();
+        fail(form, '', bad);
+        return;
+      }
+      busy = true;
+      setButton(form, 'loading');
+      if (status) status.textContent = 'Enviando…';
+    });
+  });
+  // coming back with the browser's back button must not leave the button stuck
+  window.addEventListener('pageshow', (e) => {
+    if (!e.persisted) return;
+    busy = false;
+    $$('form[data-plain]').forEach((form) => setButton(form, ''));
+    poleState('');
+  });
 
   const handlerPages = ['login.php', 'cadastro.php', 'processa_login.php', 'processa_cadastro.php'];
 
@@ -266,8 +297,8 @@
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (busy) return;
-      const panel = form.closest('[data-panel]');
-      panel.querySelector('.auth2__alert').hidden = true;
+      const panel = panelOf(form);
+      errorBox(panel).hidden = true;
       const bad = validate(form);
       if (bad) {
         fail(form, '', bad);
@@ -280,7 +311,7 @@
       busy = true;
       document.activeElement?.blur?.();
       setButton(form, 'loading');
-      status.textContent = form.dataset.form === 'login' ? 'Entrando…' : 'Criando sua conta…';
+      if (status) status.textContent = form.dataset.form === 'login' ? 'Entrando…' : 'Criando sua conta…';
       const started = performance.now();
       let result;
       try {
@@ -305,12 +336,11 @@
   });
 
   /* ---------- first paint ---------- */
-
-  const serverAlert = panels[mode].querySelector('.auth2__alert:not([hidden])');
+  const serverAlert = activePanel().querySelector('.auth2__alert:not([hidden]):not(.auth2__alert--ok)');
   setTimeout(() => {
     if (serverAlert) shake();
     else if (finePointer && !document.activeElement?.closest?.('input, a, button')) {
-      firstField(panels[mode])?.focus({ preventScroll: true });
+      firstField(activePanel())?.focus({ preventScroll: true });
     }
   }, reduce.matches ? 100 : 900);
 })();

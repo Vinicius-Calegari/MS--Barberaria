@@ -8,7 +8,7 @@ declare(strict_types=1);
  * one needs to run SQL by hand. Nothing here drops or rewrites existing data.
  */
 
-const MS_SCHEMA_VERSION = 7;
+const MS_SCHEMA_VERSION = 8;
 
 function msSchemaColumnExists(PDO $pdo, string $table, string $column): bool
 {
@@ -57,6 +57,7 @@ function msEnsureSchema(PDO $pdo): void
         msUpgradeSchemaTo5($pdo);
         msUpgradeSchemaTo6($pdo);
         msUpgradeSchemaTo7($pdo);
+        msUpgradeSchemaTo8($pdo);
         $pdo->exec('CREATE TABLE IF NOT EXISTS ms_schema_versao (versao INT NOT NULL PRIMARY KEY) ENGINE=InnoDB');
         $pdo->exec('INSERT IGNORE INTO ms_schema_versao (versao) VALUES (' . MS_SCHEMA_VERSION . ')');
     } catch (Throwable $e) {
@@ -173,4 +174,22 @@ function msUpgradeSchemaTo7(PDO $pdo): void
 
     // When the barbershop sent the WhatsApp reminder for a booking.
     msSchemaAddColumn($pdo, 'agendamentos', 'lembrete_em', 'DATETIME NULL');
+}
+
+function msUpgradeSchemaTo8(PDO $pdo): void
+{
+    // Password reset links. Only a SHA-256 of the token is kept, so a leaked
+    // copy of the table cannot be used to reset anyone's password.
+    $pdo->exec("CREATE TABLE IF NOT EXISTS ms_senha_resets (
+        id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        usuario_id INT NOT NULL,
+        token_hash CHAR(64) NOT NULL,
+        expira_em DATETIME NOT NULL,
+        usado_em DATETIME NULL,
+        ip VARCHAR(45) NOT NULL DEFAULT '',
+        criado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE KEY uq_senha_resets_token (token_hash),
+        INDEX idx_senha_resets_usuario (usuario_id, criado_em),
+        INDEX idx_senha_resets_ip (ip, criado_em)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
 }

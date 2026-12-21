@@ -153,7 +153,26 @@ DB_PASSWORD=
 
 ADMIN_USER=admin
 ADMIN_PASSWORD_SHA256=<hash sha256 da senha>
+
+# Recuperação de senha por e-mail (Brevo)
+BREVO_API_KEY=<chave da API do Brevo>
+MAIL_FROM=<e-mail remetente verificado no Brevo>
+MAIL_FROM_NAME=MS Barbearia
+APP_URL=https://ms-barbearia.onrender.com
 ```
+
+## Recuperação de senha
+
+Em "Entrar", o link **Esqueci minha senha** (`esqueci_senha.php`) pede o e-mail do cadastro e manda um link para criar uma senha nova (`redefinir_senha.php`). O link vale por 60 minutos e só funciona uma vez. Ao salvar a senha nova, a pessoa já entra na conta e os outros links abertos dela deixam de valer. A tela responde igual quando o e-mail não tem cadastro, cada conta recebe no máximo 3 links a cada 15 minutos e cada conexão pode fazer até 10 pedidos por hora. O banco guarda só o SHA-256 do código do link, na tabela `ms_senha_resets` (criada sozinha no deploy).
+
+O e-mail sai pela API HTTP do Brevo (`config/mailer.php`), porque o plano gratuito do Render bloqueia SMTP. Para ligar:
+
+1. Crie uma conta gratuita em brevo.com (300 e-mails por dia).
+2. Em **Senders, Domains & Dedicated IPs → Senders**, cadastre o e-mail que vai aparecer como remetente e confirme pelo e-mail que o Brevo envia.
+3. Em **SMTP & API → API Keys**, gere uma chave.
+4. No Render, em **Environment**, crie `BREVO_API_KEY`, `MAIL_FROM` (o remetente do passo 2) e `APP_URL`.
+
+Sem `BREVO_API_KEY`, o site em produção mostra a mesma tela de confirmação, mas não envia nada (fica registrado no log). No computador local, o e-mail é salvo como HTML na pasta temporária do sistema, em `ms-barbearia-emails`.
 
 ## Executar localmente
 

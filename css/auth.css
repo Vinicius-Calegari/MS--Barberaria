@@ -106,13 +106,16 @@
 .auth2[data-mode="cadastro"] .auth2__track { translate: -50% 0; }
 .auth2__panel { width: 50%; padding: 3px; transition: opacity 0.35s ease; }
 .auth2__panel[inert] { opacity: 0; }
-.auth2__panel h2 { font-size: clamp(2.1rem, 3.6vw, 2.75rem); }
+.auth2__form h2 { font-size: clamp(2.1rem, 3.6vw, 2.75rem); }
 .auth2__lead { margin: 8px 0 26px; max-width: 42ch; color: var(--ink-2); }
 .auth2__alert {
   margin: -8px 0 18px; padding: 10px 14px; border-left: 3px solid var(--red); border-radius: 0 8px 8px 0;
   background: var(--err-bg); color: var(--ink); font-weight: 600; font-size: 0.95rem;
 }
 .auth2__alert[hidden] { display: none; }
+.auth2__alert--ok { border-left-color: var(--ok); background: var(--ok-bg); }
+.auth2__forgot { margin: -4px 0 2px; text-align: right; font-size: 0.92rem; }
+.auth2__forgot a { font-weight: 600; }
 
 /* ---------- fields: the label sits in the box and moves up when typing ---------- */
 .float { position: relative; margin-bottom: 14px; }
@@ -167,6 +170,7 @@
   transition: background-color 0.2s;
 }
 .auth2__submit:hover { background: var(--red-2); }
+.auth2__submit--link { text-decoration: none; }
 .auth2__submit:active { translate: 0 1px; }
 .auth2__submit > span { grid-area: 1 / 1; display: inline-flex; align-items: center; gap: 8px; transition: opacity 0.15s; }
 .auth2__submit-done { opacity: 0; }
