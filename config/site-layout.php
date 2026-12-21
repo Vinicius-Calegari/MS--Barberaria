@@ -38,7 +38,8 @@ function siteHead(string $title, string $description = '', bool $index = true, a
 <script>
 (function (d) {
   var t; try { t = localStorage.getItem('ms-tema'); } catch (e) {}
-  if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  // Light first; dark only for whoever picked it with the theme button.
+  if (t !== 'dark') t = 'light';
   d.dataset.theme = t;
   // motion.js reveals the first screen; without it (slow, blocked or reduced motion) nothing stays hidden
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
