@@ -31,7 +31,7 @@ siteHeader();
           <p class="today__note">Toque num horário para reservar<?= $logado ? '' : '. Você entra ou cria a conta antes de confirmar' ?>.</p>
         </div>
 
-        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px">
+        <div class="hero__cta" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px">
           <a class="btn btn--red" href="<?= siteE($agendar) ?>">Marcar horário</a>
           <a class="btn" href="<?= msEscape(msWhatsappLink()) ?>" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Chamar no WhatsApp</a>
         </div>

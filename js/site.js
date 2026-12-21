@@ -48,6 +48,7 @@
         list.innerHTML = info.livres
           .map((h) => `<a class="slot" href="${target}" data-slot="${info.data} ${h}">${hour(h)}</a>`)
           .join('');
+        window.msMotion?.slots(list);
       })
       .catch(() => {
         title.textContent = 'Horários';
@@ -105,6 +106,7 @@
               + `<label class="slot${off ? ' is-off' : ''}" for="${id}" aria-label="${label}">${hour(h.horario)}</label>`;
           })
           .join('')}</div>`;
+        window.msMotion?.slots(box);
       } catch (e) {
         box.innerHTML = '<p class="muted">Não foi possível consultar os horários.</p>';
       }

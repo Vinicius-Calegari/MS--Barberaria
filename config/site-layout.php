@@ -38,9 +38,14 @@ function siteHead(string $title, string $description = '', bool $index = true, a
   var t; try { t = localStorage.getItem('ms-tema'); } catch (e) {}
   if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   d.dataset.theme = t;
+  // motion.js reveals the first screen; without it (slow, blocked or reduced motion) nothing stays hidden
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    d.classList.add('motion');
+    setTimeout(function () { if (!window.__msMotionReady) d.classList.remove('motion'); }, 2500);
+  }
 })(document.documentElement);
 </script>
-<link rel="stylesheet" href="css/site.css?v=5">
+<link rel="stylesheet" href="css/site.css?v=6">
 <?php foreach ($extraCss as $css): ?><link rel="stylesheet" href="<?= siteE($css) ?>">
 <?php endforeach; ?>
 </head>
@@ -83,7 +88,11 @@ function siteFooter(): void
     <span><a href="produtos.php">Loja</a> · <a href="admin/login.php">Área da barbearia</a></span>
   </div>
 </footer>
-<script src="js/site.js?v=4" defer></script>
+<script src="js/vendor/gsap.min.js?v=3.15.1" defer></script>
+<script src="js/vendor/ScrollTrigger.min.js?v=3.15.1" defer></script>
+<script src="js/vendor/SplitText.min.js?v=3.15.1" defer></script>
+<script src="js/motion.js?v=1" defer></script>
+<script src="js/site.js?v=5" defer></script>
 </body>
 </html>
 <?php
