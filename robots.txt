@@ -1,0 +1,9 @@
+# Se o site mudar de endereço (domínio próprio), troque o endereço abaixo e no sitemap.xml.
+User-agent: *
+Disallow: /admin/
+Disallow: /agendamento.php
+Disallow: /redefinir_senha.php
+Disallow: /finalizar-pedido.php
+Disallow: /cancelar_agendamento.php
+
+Sitemap: https://ms-barbearia.onrender.com/sitemap.xml
