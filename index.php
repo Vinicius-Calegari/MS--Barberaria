@@ -25,15 +25,15 @@ siteHeader();
         <h1>Corte, barba e cor do seu jeito.</h1>
         <p class="hero__lead">Hora marcada, de <?= msEscape(msDiasTexto()) ?>, das <?= msEscape(msHorarioTexto()) ?>, na <?= msEscape($cfg['endereco']) ?>, em <?= msEscape($cfg['cidade']) ?>.</p>
 
+        <div class="hero__cta" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:22px">
+          <a class="btn btn--red" href="<?= siteE($agendar) ?>">Marcar horário</a>
+          <a class="btn" href="<?= msEscape(msWhatsappLink()) ?>" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Chamar no WhatsApp</a>
+        </div>
+
         <div class="today" data-today data-target="<?= siteE($agendar) ?>" aria-live="polite">
           <div class="today__title"><h2 data-today-title>Consultando os horários…</h2><span data-today-when></span></div>
           <div class="slots"></div>
-          <p class="today__note">Toque num horário para reservar<?= $logado ? '' : '. Você entra ou cria a conta antes de confirmar' ?>.</p>
-        </div>
-
-        <div class="hero__cta" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px">
-          <a class="btn btn--red" href="<?= siteE($agendar) ?>">Marcar horário</a>
-          <a class="btn" href="<?= msEscape(msWhatsappLink()) ?>" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Chamar no WhatsApp</a>
+          <p class="today__note">Toque num horário para reservar<?= $logado ? '' : '. Você entra ou cria a conta antes de confirmar' ?>. <a class="today__more" href="<?= siteE($agendar) ?>" data-today-more hidden>Ver todos os horários</a></p>
         </div>
       </div>
 

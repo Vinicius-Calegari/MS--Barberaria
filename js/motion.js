@@ -32,7 +32,7 @@
     if (hero) {
       const title = $('h1', hero);
       const imgs = $$('.mosaic img', hero);
-      const after = [$('.hero__lead', hero), $('.today', hero), $('.hero__cta', hero)].filter(Boolean);
+      const after = [$('.hero__lead', hero), $('.hero__cta', hero), $('.today', hero)].filter(Boolean);
       gsap.set([title, ...after, ...imgs], { autoAlpha: 1 });
       show();
 

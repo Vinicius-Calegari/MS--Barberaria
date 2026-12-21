@@ -45,9 +45,18 @@
         }
         title.textContent = info.hoje ? 'Hoje ainda tem horário' : 'Próximos horários livres';
         when.textContent = info.hoje ? dayLabel(info.data) : dayLabel(info.data);
+        // Only the next few: the full list lives on the booking page.
+        const MAX = 6;
         list.innerHTML = info.livres
-          .map((h) => `<a class="slot" href="${target}" data-slot="${info.data} ${h}">${hour(h)}</a>`)
+          .slice(0, MAX)
+          .map((h, i) => `<a class="slot${i === 0 ? ' slot--first' : ''}" href="${target}" data-slot="${info.data} ${h}">${hour(h)}</a>`)
           .join('');
+        const more = $('[data-today-more]', today);
+        if (more) {
+          const resto = info.livres.length - MAX;
+          more.textContent = resto > 0 ? `Ver todos os ${info.livres.length} horários` : 'Ver outros dias';
+          more.hidden = false;
+        }
         window.msMotion?.slots(list);
       })
       .catch(() => {
