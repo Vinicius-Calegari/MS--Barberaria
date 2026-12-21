@@ -422,3 +422,21 @@ input[type="radio"].slot-input:checked + .slot { animation: slot-pick 0.32s cubi
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
   .service:hover img, .product:hover .product__photo img, .slot:not(.is-off):hover { transform: none; }
 }
+
+/* WhatsApp button, fixed in the corner of every public page. WhatsApp green, because that is how people recognise it. */
+.wa-fab {
+  position: fixed; z-index: 50;
+  right: max(18px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom));
+  width: 56px; height: 56px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: #25d366; color: #fff; font-size: 30px; text-decoration: none;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+.wa-fab:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.26); }
+.wa-fab:active { transform: scale(0.94); }
+.wa-fab:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+body.cart-open .wa-fab { display: none; }
+.foot { padding-bottom: 84px; }
+@media (min-width: 681px) { .foot { padding-bottom: 36px; } .foot__inner { padding-right: 72px; } }
+@media (prefers-reduced-motion: reduce) { .wa-fab { transition: none; } .wa-fab:hover, .wa-fab:active { transform: none; } }

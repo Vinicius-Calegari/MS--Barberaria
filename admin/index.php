@@ -49,6 +49,13 @@ foreach ($agendaHoje as $item) {
     }
 }
 
+// Requests waiting for the barbershop, from any day: confirming sends the client an e-mail.
+$stmtPend = $pdo->prepare("SELECT a.id, a.servico, a.data_agendamento, a.preco_cobrado, a.bc_pago, u.nome, u.telefone
+    FROM agendamentos a JOIN usuarios u ON u.id = a.usuario_id
+    WHERE a.status = 'pendente' AND a.data_agendamento >= ? ORDER BY a.data_agendamento ASC LIMIT 30");
+$stmtPend->execute([$agora->format('Y-m-d H:i:s')]);
+$paraConfirmar = $stmtPend->fetchAll();
+
 $inicioMes = $hoje->modify('first day of this month')->format('Y-m-d 00:00:00');
 $fimMes = $hoje->modify('first day of next month')->format('Y-m-d 00:00:00');
 $stmtMes = $pdo->prepare("SELECT COUNT(*) FROM agendamentos WHERE data_agendamento >= ? AND data_agendamento < ? AND status <> 'cancelado'");
@@ -141,6 +148,31 @@ function attendanceClass(string $status): string {
           <a class="dashboard-link" href="vendas.php"><i class="fa-solid fa-bag-shopping"></i><span><strong>Pedidos e vendas</strong><small><?= $commerceCounts['pedidos_pendentes'] ?> aguardando confirmação</small></span><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
           <a class="dashboard-link" href="financeiro.php"><i class="fa-solid fa-chart-line"></i><span><strong>Gestão financeira</strong><small>Receita, despesas e resultado</small></span><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
         </section>
+        <?php if ($paraConfirmar): ?>
+        <section class="panel-ms" id="confirmar" style="margin-bottom:18px">
+            <div class="section-head" style="margin-bottom:14px"><div><span class="eyebrow">Agenda</span><h2 class="section-title" style="font-size:2.2rem">Para confirmar</h2></div><span class="muted"><?= count($paraConfirmar) ?> pedido(s). Ao confirmar ou cancelar, o cliente recebe um e-mail.</span></div>
+            <div class="table-wrap">
+                <table class="table-ms">
+                    <thead><tr><th>Quando</th><th>Cliente</th><th>Serviço</th><th>Ações</th></tr></thead>
+                    <tbody>
+                    <?php foreach ($paraConfirmar as $p): $dp = new DateTimeImmutable((string) $p['data_agendamento'], $tz); ?>
+                        <tr>
+                            <td><strong><?= h($dp->format('d/m')) ?> às <?= h($dp->format('H:i')) ?></strong><div class="muted"><?= h(['domingo','segunda','terça','quarta','quinta','sexta','sábado'][(int) $dp->format('w')]) ?></div></td>
+                            <td><strong><?= h((string) $p['nome']) ?></strong><div class="muted"><?= h((string) $p['telefone']) ?></div></td>
+                            <td><?= h((string) $p['servico']) ?><div class="muted"><?= (int) $p['bc_pago'] > 0 ? 'Pago com ' . (int) $p['bc_pago'] . ' BarberCoins' : 'R$ ' . number_format((float) $p['preco_cobrado'], 2, ',', '.') ?></div></td>
+                            <td>
+                                <div class="row-actions">
+                                    <form method="POST" action="action.php"><?= csrfField() ?><input type="hidden" name="id" value="<?= (int) $p['id'] ?>"><input type="hidden" name="acao" value="confirmar"><button class="btn-ms success"><i class="fa-solid fa-check"></i>Confirmar</button></form>
+                                    <form method="POST" action="action.php" onsubmit="return confirm('Cancelar este agendamento? O cliente recebe um e-mail.')"><?= csrfField() ?><input type="hidden" name="id" value="<?= (int) $p['id'] ?>"><input type="hidden" name="acao" value="cancelar"><button class="btn-ms danger">Cancelar</button></form>
+                                </div>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        <?php endif; ?>
         <section class="panel-ms" id="agenda" style="margin-bottom:18px">
             <div class="section-head" style="margin-bottom:18px"><div><span class="eyebrow">Agenda</span><h2 class="section-title" style="font-size:2.2rem">Atendimentos</h2></div><span class="muted"><?= count($agenda) ?> resultado(s)</span></div>
             <form class="admin-filters" method="GET">

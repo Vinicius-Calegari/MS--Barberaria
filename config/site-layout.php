@@ -47,7 +47,7 @@ function siteHead(string $title, string $description = '', bool $index = true, a
   }
 })(document.documentElement);
 </script>
-<link rel="stylesheet" href="css/site.css?v=8">
+<link rel="stylesheet" href="css/site.css?v=9">
 <?php foreach ($extraCss as $css): ?><link rel="stylesheet" href="<?= siteE($css) ?>">
 <?php endforeach; ?>
 </head>
@@ -164,6 +164,11 @@ function siteFooter(): void
     <span><a href="produtos.php">Loja</a> · <a href="admin/login.php">Área da barbearia</a></span>
   </div>
 </footer>
+<?php if (msWhatsappDigitos() !== ''): ?>
+<a class="wa-fab" href="<?= siteE(msWhatsappLink('Oi! Vim pelo site da MS Barbearia.')) ?>" target="_blank" rel="noopener" aria-label="Conversar com a barbearia no WhatsApp">
+  <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>
+</a>
+<?php endif; ?>
 <script src="js/vendor/gsap.min.js?v=3.15.1" defer></script>
 <script src="js/vendor/ScrollTrigger.min.js?v=3.15.1" defer></script>
 <script src="js/vendor/SplitText.min.js?v=3.15.1" defer></script>
